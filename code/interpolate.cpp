@@ -1,7 +1,7 @@
 #include <array>
 
 
-std::array<float, 4> catmull_rom_weights(float p[4]){
+std::array<float, 4> catmull_rom_weights(const float p[4]){
     //catmull rom weigths for given points
     //separated so we can use the same weights for the derivative and non derivative versions
     float a = -0.5f * p[0] +1.5f * p[1] -1.5f * p[2] +0.5f * p[3];
@@ -12,20 +12,20 @@ std::array<float, 4> catmull_rom_weights(float p[4]){
     return std::array<float, 4> {a, b, c, d};
 }
 
-float catmull_rom(float t, std::array<float, 4> w){
+float catmull_rom(float t, const std::array<float, 4>& w){
     //cubic-hermite that forces the tangent to be the slope between previous and next point
     // guarantees C1 continuity on the edges
     return t * (t * (t * w[0] + w[1]) + w[2]) + w[3];
 }
 
-float catmull_rom_deriv(float t, std::array<float, 4> w, float dist = 1.0){
+float catmull_rom_deriv(float t, const std::array<float, 4>& w, float dist = 1.0){
     // derivative of the interpolation
     //only guarantees C0 continuity (tradeoff for 0 divergence)
     return (t * (t * 3 * w[0] + 2 * w[1]) + w[2]) / dist;
 }
 
-std::array<float, 2> interpolate_streamfunc(float alpha, float beta, std::array<std::array<float, 4>, 4> psis, float dist = 1.0){
-    //bicubic interpolation, C0 continuity and no divergence, takes streamFunction grid values (4x4) and returns velocity array (2).
+std::array<float, 2> interpolate_streamfunc(float alpha, float beta, const std::array<std::array<float, 4>, 4>& psis, float dist = 1.0f){
+    //bicubic interpolation, C0 continuity and no divergence, takes streamFunction grid values (4x4),  and returns velocity .
     float hor_p[4];
     float ver_p[4];
     for (int i = 0; i < 4; i++){
@@ -42,7 +42,7 @@ std::array<float, 2> interpolate_streamfunc(float alpha, float beta, std::array<
 }
 
 
-std::array<std::array<float, 4>, 4> psis_from_velocity(float u[4][3], float v[3][4], float dist = 1.0){
+std::array<std::array<float, 4>, 4> psis_from_velocity(const float u[4][3], const float v[3][4], float dist = 1.0f){
     //gives a psi field by discretising on u and v. (u = dpsi / dy, v =  - dpsi / dx)
     //this assumes a divergence free MAC grid with equal spacing on both axes. dist is the cell length.
     

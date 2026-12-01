@@ -1,5 +1,8 @@
-#include "interpolate.cpp"
 #include <iostream>
+
+#include "interpolate.cpp"
+
+
 
 void interpolation_test() {
     float u[4][3] = {

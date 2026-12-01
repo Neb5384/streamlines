@@ -20,6 +20,10 @@ if (NOT VTK_FOUND)
 endif()
 
 
+add_executable(ReadImageData MACOSX_BUNDLE code/ReadImageData.cpp )
+target_link_libraries(ReadImageData PRIVATE ${VTK_LIBRARIES})
+vtk_module_autoinit(TARGETS ReadImageData MODULES ${VTK_LIBRARIES})
+
 add_executable(streamlines code/main.cpp)
 target_link_libraries(streamlines PRIVATE MPI::MPI_CXX ${VTK_LIBRARIES})
 vtk_module_autoinit(TARGETS streamlines MODULES ${VTK_LIBRARIES})

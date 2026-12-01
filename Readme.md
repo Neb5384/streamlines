@@ -1,11 +1,17 @@
-# make makefile :
+## make makefile :
+
 cd build
 cmake ..
-# run :
+
+## run :
+
 cd build
 make streamlines 
 mpirun -np 8 ./streamlines
-# test :
+
+## test :
+
 cd build
 make tester
 mpirun -np 1 ./tester
+

@@ -1,5 +1,5 @@
 #include <array>
-
+#include <stdexcept>
 
 std::array<float, 4> catmull_rom_weights(const float p[4]){
     //catmull rom weigths for given points
@@ -42,7 +42,7 @@ std::array<float, 2> interpolate_streamfunc(float alpha, float beta, const std::
 }
 
 
-std::array<std::array<float, 4>, 4> psis_from_velocity(const float u[4][3], const float v[3][4], float dist = 1.0f){
+std::array<std::array<float, 4>, 4> psis_from_velocity(const std::array<std::array<float, 4>, 3>& u, const std::array<std::array<float, 3>, 4>& v, float dist = 1.0f){
     //gives a psi field by discretising on u and v. (u = dpsi / dy, v =  - dpsi / dx)
     //this assumes a divergence free MAC grid with equal spacing on both axes. dist is the cell length.
     
@@ -58,6 +58,26 @@ std::array<std::array<float, 4>, 4> psis_from_velocity(const float u[4][3], cons
     }
 
     return psis;
+}
+
+std::array<std::array<float, 4>, 4> surrounding_psis(int cell_pos_x, int cell_pos_y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v, float dist = 1.0f){
+    //gives the 4 x4 psi field surrounding a cell.
+    //this assumes a padding of 1 cell.
+    if ( cell_pos_x == 0 || cell_pos_y == 0 || cell_pos_x == u.size() -2 || cell_pos_y == v.size() -2 ) {
+        throw std::invalid_argument( "cell position does not respect padding" );
+    }
+    
+    std::array<std::array<float, 4>, 3> sub_u;
+    std::array<std::array<float, 3>, 4> sub_v;
+
+    for (int x = 0; x < 4; x++){
+        for (int y = 0; y < 4; y++){
+            sub_u[x][y] = u[x -1 +cell_pos_x][y -1 +cell_pos_y];
+            sub_v[y][x] = v[y -1 +cell_pos_y][x -1 +cell_pos_y];    //x and y are called wrong, but this lets write sub_u and sub_v in a single loop accomodating the assimetry
+        }
+    }
+
+    return psis_from_velocity(sub_u, sub_v, dist);
 }
 
 

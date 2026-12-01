@@ -7,4 +7,4 @@
 #SBATCH --time=0-10:00 # Maximum runtime (D-HH:MM)
 #SBATCH --nodelist=gpu[9] # Specific nodes [Optional]
 #SBATCH --mem-per-cpu=1G # Memory per task
-srun -n 8 ./run
+srun -n 8 ./streamlines

@@ -10,7 +10,7 @@ std::array<double,2> Rugne_Kutta_4(double x, double y, const std::vector<std::ve
     float y_slopes[4];
 
 
-    std::array<int,2> last_cell_pos;
+    std::array<int,2> last_cell_pos{-1, -1};
     std::array<std::array<float, 4>, 4> psis;
 
     double x_n = x;

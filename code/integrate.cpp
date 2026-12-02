@@ -4,7 +4,7 @@
 #include "interpolate.cpp"
 #include "locate.cpp"
 
-std::array<long long,2> Rugne_Kutta_4(long long x, long long y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v, float dist = 1.0f, float delta_t){
+std::array<double,2> Rugne_Kutta_4(double x, double y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v,float delta_t, float dist = 1.0f){
 
     float x_slopes[4];
     float y_slopes[4];
@@ -12,6 +12,9 @@ std::array<long long,2> Rugne_Kutta_4(long long x, long long y, const std::vecto
 
     std::array<int,2> last_cell_pos;
     std::array<std::array<float, 4>, 4> psis;
+
+    double x_n = x;
+    double y_n = y;
 
     for (int i = 0; i < 4; i ++){
 
@@ -21,23 +24,23 @@ std::array<long long,2> Rugne_Kutta_4(long long x, long long y, const std::vecto
                 break;
             case 1:
             case 2:
-                x += x_slopes[i-1] * delta_t / 2;
-                y += y_slopes[i-1] * delta_t / 2;
+                x_n = x + x_slopes[i-1] * delta_t / 2;
+                y_n = y + y_slopes[i-1] * delta_t / 2;
                 break;
             case 3:
-                x += x_slopes[i-1] * delta_t;
-                y += y_slopes[i-1] * delta_t;
+                x_n = x + x_slopes[i-1] * delta_t;
+                y_n = y + y_slopes[i-1] * delta_t;
                 break;
         };
 
-        std::array<int,2> cell_pos = find_cell(x, y, dist);
+        std::array<int,2> cell_pos = find_cell(x_n, y_n, dist);
         if (cell_pos != last_cell_pos){
-            std::array<std::array<float, 4>, 4> psis = surrounding_psis(cell_pos[0], cell_pos[1], u, v);
+            psis = surrounding_psis(cell_pos[0], cell_pos[1], u, v);
             last_cell_pos = cell_pos;
         };
 
-        float alpha = x - cell_pos[0] * dist;
-        float beta = y - cell_pos[1] * dist;
+        float alpha = x_n - cell_pos[0] * dist;
+        float beta = y_n - cell_pos[1] * dist;
 
         std::array<float, 2> p = interpolate_streamfunc(alpha, beta, psis, dist);
 
@@ -48,6 +51,6 @@ std::array<long long,2> Rugne_Kutta_4(long long x, long long y, const std::vecto
     x += (x_slopes[0] + 2 * x_slopes[1] + 2 * x_slopes[2] + x_slopes[3]) / 6 * delta_t;
     y += (y_slopes[0] + 2 * y_slopes[1] + 2 * y_slopes[2] + y_slopes[3]) / 6 * delta_t;
 
-    return std::array<long long,2> {x,y};
+    return std::array<double,2> {x,y};
 }
 

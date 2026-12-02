@@ -63,7 +63,7 @@ std::array<std::array<float, 4>, 4> psis_from_velocity(const std::array<std::arr
 std::array<std::array<float, 4>, 4> surrounding_psis(int cell_pos_x, int cell_pos_y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v, float dist = 1.0f){
     //gives the 4 x4 psi field surrounding a cell.
     //this assumes a padding of 1 cell.
-    if ( cell_pos_x == 0 || cell_pos_y == 0 || cell_pos_x == u.size() -2 || cell_pos_y == v.size() -2 ) {
+    if ( cell_pos_x <= 0 || cell_pos_y <= 0 || cell_pos_x >= u.size() -2 || cell_pos_y >= v.size() -2 ) {
         throw std::invalid_argument( "cell position does not respect padding" );
     }
     
@@ -71,9 +71,9 @@ std::array<std::array<float, 4>, 4> surrounding_psis(int cell_pos_x, int cell_po
     std::array<std::array<float, 3>, 4> sub_v;
 
     for (int x = 0; x < 4; x++){
-        for (int y = 0; y < 4; y++){
+        for (int y = 0; y < 3; y++){
             sub_u[x][y] = u[x -1 +cell_pos_x][y -1 +cell_pos_y];
-            sub_v[y][x] = v[y -1 +cell_pos_y][x -1 +cell_pos_y];    //x and y are called wrong, but this lets write sub_u and sub_v in a single loop accomodating the assimetry
+            sub_v[y][x] = v[y -1 +cell_pos_y][x -1 +cell_pos_x];    //x and y are called wrong, but this lets write sub_u and sub_v in a single loop accomodating the assimetry
         }
     }
 

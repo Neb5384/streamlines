@@ -70,10 +70,10 @@ std::array<std::array<float, 4>, 4> surrounding_psis(int cell_pos_x, int cell_po
     std::array<std::array<float, 3>, 4> sub_u;
     std::array<std::array<float, 4>, 3> sub_v;
 
-    for (int x = 0; x < 4; x++){
-        for (int y = 0; y < 3; y++){
-            sub_u[x][y] = u[x -1 +cell_pos_x][y -1 +cell_pos_y];
-            sub_v[y][x] = v[y -1 +cell_pos_y][x -1 +cell_pos_x];    //x and y are called wrong, but this lets write sub_u and sub_v in a single loop accomodating the assimetry (just an indexing trick)
+    for (int i = 0; i < 4; i++){
+        for (int j = 0; j < 3; j++){
+            sub_u[i][j] = u[i -1 +cell_pos_x][j -1 +cell_pos_y];
+            sub_v[j][i] = v[j -1 +cell_pos_y][i -1 +cell_pos_x];    // i and j are swapped as the matrix doesnt have the same size (indexing trick to have a single loop)
         }
     }
 

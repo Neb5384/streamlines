@@ -12,6 +12,7 @@
 
 std::array<int, 2> get_data_dimensions(std::string filename){
     //get width and height of the vti grid
+    //! the currently stored grids have more cells than faces (we only have faces between cells)
 
     vtkNew<vtkXMLImageDataReader> reader;
     reader->SetFileName(filename.c_str());

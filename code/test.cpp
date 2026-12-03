@@ -64,6 +64,9 @@ void dataloading_test() {
     std::string u_path = "../VonKarman/re20/faces_x.vti"; 
     std::string v_path = "../VonKarman/re20/faces_y.vti"; 
 
+    std::array<int, 2> u_dimensions = get_data_dimensions(u_path);
+    std::cout << "u_width: " << u_dimensions[0] << "  u_height: " << u_dimensions[1] << "\n";
+
 
     std::vector<std::vector<float>> subgrid_u = load_data(u_path,0,100,0,100);
     std::cout << "u[0][0]: " << subgrid_u[0][0] << "  u[100][100]: " << subgrid_u[100][100] << "\n";

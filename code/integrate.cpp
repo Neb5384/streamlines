@@ -5,6 +5,7 @@
 #include "locate.cpp"
 
 std::array<double,2> Rugne_Kutta_4(double x, double y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v,float delta_t, float dist = 1.0f){
+    //advects with rugne-kutta 4. at each point, builds a psi field if necessary (moved cell), interpolates and gets velocity.
 
     float x_slopes[4];
     float y_slopes[4];

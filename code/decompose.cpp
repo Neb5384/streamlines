@@ -1,6 +1,8 @@
 #include <vector>
 #include <array>
 
+# include "structs.h"
+
 
 std::vector<std::array<int,4>> decompose_cartesian_block(int rank, int sub_x, int sub_y, int size_x, int size_y, int border = 1, int ghost_cells = 1){
     //subdivides into sub_x on x axis and sub_y on y axis = sub_x * sub_y domains.
@@ -25,8 +27,8 @@ std::vector<std::array<int,4>> decompose_cartesian_block(int rank, int sub_x, in
     return std::vector<std::array<int,4>>{{left,right,bottom,top}};
 }
 
-std::vector<std::array<int,4>> decompose_cartesian_block_auto(int rank, int world_size, int size_x, int size_y, int border = 1, int ghost_cells = 1){
-    //automatically subdivides the most equitably possible for a given world size.
+std::array<int,2> best_cartesian_blcok_subdivision(int world_size){
+    //automatically gives subdivision in the most equitable way possible for a given world size.
     //obviously this works badly for prime numbers
     //subdivides x more than y since x has longer size.
 
@@ -41,5 +43,26 @@ std::vector<std::array<int,4>> decompose_cartesian_block_auto(int rank, int worl
         }
     };
 
-    return decompose_cartesian_block(rank,sub_x,sub_y,size_x,size_y,border,ghost_cells);
+    return {sub_x, sub_y};
+}
+
+std::array<int,2> get_rank_idx_cartesian_block(ParticleState particlestatex, ParticleState particlestatey, int current_rank, int sub_x){
+    //get the rank and the subdomain index of a particle moving between subdomains for a cartesian block decomposition
+    //returns rank, subdomain index
+
+    int rank = current_rank;
+
+    if (particlestatex == ParticleState::outside_left){
+        rank -= 1;
+    }else if (particlestatex == ParticleState::outside_right){
+        rank += 1;
+    }
+
+    if (particlestatey == ParticleState::outside_down){
+        rank += sub_x;  //because rank 0 is at the top but cell 0 is at the bottom
+    }else if (particlestatex == ParticleState::outside_up){
+        rank -= sub_x;
+    }
+
+    return {rank,0};
 }

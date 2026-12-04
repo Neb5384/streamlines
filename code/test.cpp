@@ -87,24 +87,34 @@ void dataloading_test() {
 }
 
 void decomposing_test() {
-    //testing decomposer
+    //testing domain decomposers
 
     std::vector<std::array<int,4>> subdomains = decompose_cartesian_block(0,3,2,2048,1024);
     std::cout << "sub_left: " << subdomains[0][0] << "  sub_right: " << subdomains[0][1] << "  sub_bottom: " << subdomains[0][2] << "  sub_top: " << subdomains[0][3] << "\n";
 
-    std::vector<std::array<int,4>> subdomains1 = decompose_cartesian_block_auto(1,6,2048,1024);
-    std::cout << "sub_left: " << subdomains1[0][0] << "  sub_right: " << subdomains1[0][1] << "  sub_bottom: " << subdomains1[0][2] << "  sub_top: " << subdomains1[0][3] << "\n";
-
-    std::vector<std::array<int,4>> subdomains2 = decompose_cartesian_block_auto(3,4,9,9);
-    std::cout << "sub_left: " << subdomains2[0][0] << "  sub_right: " << subdomains2[0][1] << "  sub_bottom: " << subdomains2[0][2] << "  sub_top: " << subdomains2[0][3] << "\n";
+    std::array<int,2> rankidx = get_rank_idx_cartesian_block(ParticleState::outside_right, ParticleState::outside_down, 0, 3);
+    std::cout << "new rank: " << rankidx[0] << "\n";
 }
 
 void seeding_test() {
-    std::vector<std::array<int,4>> subdomains = decompose_cartesian_block_auto(0,6,2048,1024);
+    //testing if seedings
+    std::vector<std::array<int,4>> subdomains = decompose_cartesian_block(0,3,2,2048,1024);
     std::vector<std::array<double,2>> seeds = per_process_seeding(subdomains,1,4,50);
     std::cout << "first seed: " << seeds[0][0] << ", " << seeds[0][1] << "\n";
     std::cout << "last seed: " << seeds[12][0] << ", " << seeds[12][1] << "\n";
 }
+
+void domain_check_test() {
+    std::vector<std::array<int,4>> subdomains = decompose_cartesian_block(0,3,2,2048,1024);
+    std::array<int,2> cell = {subdomains[0][1] - 1,subdomains[0][3] - 1}; //inside a diagonal ghost block
+    std::array<ParticleState, 2> particlestate = check_domain(subdomains[0], cell, 2048, 1024);
+    std::cout << "particle state x: " << static_cast<int>(particlestate[0]) << "  particle state y: " <<  static_cast<int>(particlestate[1]) << "\n";
+    std::array<ParticleState, 2> particlestate2 = check_domain(subdomains[0], {0,subdomains[0][3] - 2}, 2048, 1024);
+    std::cout << "particle state x: " << static_cast<int>(particlestate2[0]) << "  particle state y: " <<  static_cast<int>(particlestate2[1]) << "\n";
+    std::array<ParticleState, 2> particlestate3 = check_domain(subdomains[0], {2,subdomains[0][3] - 2}, 2048, 1024);
+    std::cout << "particle state x: " << static_cast<int>(particlestate3[0]) << "  particle state y: " <<  static_cast<int>(particlestate3[1]) << "\n";
+}
+
 
 
 int main(int argc, char *argv []) {
@@ -113,5 +123,6 @@ int main(int argc, char *argv []) {
     dataloading_test();
     decomposing_test();
     seeding_test();
+    domain_check_test();
 }
 

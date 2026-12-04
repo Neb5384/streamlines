@@ -85,7 +85,7 @@ std::vector<std::vector<double>> load_data(std::string filename, int left, int r
         {
         double* point =
             static_cast<double*>(imageData->GetScalarPointer(x + left, y + bottom, 0));
-        grid[x][y] = point[0];
+        grid[x][y] = static_cast<float>(point[0]);
         }
     }
 

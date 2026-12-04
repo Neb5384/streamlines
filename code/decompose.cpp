@@ -2,7 +2,7 @@
 #include <array>
 
 
-std::vector<std::array<int,4>> decompose_subdivide(int rank, int sub_x, int sub_y, int size_x, int size_y, int border = 1, int ghost_cells = 1){
+std::vector<std::array<int,4>> decompose_cartesian_block(int rank, int sub_x, int sub_y, int size_x, int size_y, int border = 1, int ghost_cells = 1){
     //subdivides into sub_x on x axis and sub_y on y axis = sub_x * sub_y domains.
     //the border is needed for cubic interpolation
     //the ghost cell is needed to go from one domain to the other
@@ -25,7 +25,7 @@ std::vector<std::array<int,4>> decompose_subdivide(int rank, int sub_x, int sub_
     return std::vector<std::array<int,4>>{{left,right,bottom,top}};
 }
 
-std::vector<std::array<int,4>> decompose_subdivide_auto(int rank, int world_size, int size_x, int size_y, int border = 1, int ghost_cells = 1){
+std::vector<std::array<int,4>> decompose_cartesian_block_auto(int rank, int world_size, int size_x, int size_y, int border = 1, int ghost_cells = 1){
     //automatically subdivides the most equitably possible for a given world size.
     //obviously this works badly for prime numbers
     //subdivides x more than y since x has longer size.
@@ -41,5 +41,5 @@ std::vector<std::array<int,4>> decompose_subdivide_auto(int rank, int world_size
         }
     };
 
-    return decompose_subdivide(rank,sub_x,sub_y,size_x,size_y,border,ghost_cells);
+    return decompose_cartesian_block(rank,sub_x,sub_y,size_x,size_y,border,ghost_cells);
 }

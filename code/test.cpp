@@ -3,6 +3,7 @@
 #include "integrate.cpp"
 #include "dataloader.cpp"
 #include "decompose.cpp"
+#include "seed.cpp"
 
 //not actual foolproof tests, more like a playground to check things.
 
@@ -88,16 +89,22 @@ void dataloading_test() {
 void decomposing_test() {
     //testing decomposer
 
-    std::vector<std::array<int,4>> subdomains = decompose_subdivide(0,3,2,2048,1024);
+    std::vector<std::array<int,4>> subdomains = decompose_cartesian_block(0,3,2,2048,1024);
     std::cout << "sub_left: " << subdomains[0][0] << "  sub_right: " << subdomains[0][1] << "  sub_bottom: " << subdomains[0][2] << "  sub_top: " << subdomains[0][3] << "\n";
 
-    std::vector<std::array<int,4>> subdomains1 = decompose_subdivide_auto(1,6,2048,1024);
+    std::vector<std::array<int,4>> subdomains1 = decompose_cartesian_block_auto(1,6,2048,1024);
     std::cout << "sub_left: " << subdomains1[0][0] << "  sub_right: " << subdomains1[0][1] << "  sub_bottom: " << subdomains1[0][2] << "  sub_top: " << subdomains1[0][3] << "\n";
 
-    std::vector<std::array<int,4>> subdomains2 = decompose_subdivide_auto(3,4,9,9);
+    std::vector<std::array<int,4>> subdomains2 = decompose_cartesian_block_auto(3,4,9,9);
     std::cout << "sub_left: " << subdomains2[0][0] << "  sub_right: " << subdomains2[0][1] << "  sub_bottom: " << subdomains2[0][2] << "  sub_top: " << subdomains2[0][3] << "\n";
 }
 
+void seeding_test() {
+    std::vector<std::array<int,4>> subdomains = decompose_cartesian_block_auto(0,6,2048,1024);
+    std::vector<std::array<double,2>> seeds = per_process_seeding(subdomains,1,4,50);
+    std::cout << "first seed: " << seeds[0][0] << ", " << seeds[0][1] << "\n";
+    std::cout << "last seed: " << seeds[12][0] << ", " << seeds[12][1] << "\n";
+}
 
 
 int main(int argc, char *argv []) {
@@ -105,5 +112,6 @@ int main(int argc, char *argv []) {
     integration_test();
     dataloading_test();
     decomposing_test();
+    seeding_test();
 }
 

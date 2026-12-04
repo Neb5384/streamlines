@@ -2,11 +2,12 @@
 #include <vtkXMLImageDataReader.h>
 #include <vtkImageData.h>
 #include <vtkPointData.h>
+#include <vtkInformation.h>
+#include <vtkStreamingDemandDrivenPipeline.h>
 
 #include <iostream>
 #include <vector>
 #include <array>
-
 
 
 std::array<int, 2> get_data_dimensions(std::string filename){
@@ -15,14 +16,32 @@ std::array<int, 2> get_data_dimensions(std::string filename){
 
     vtkNew<vtkXMLImageDataReader> reader;
     reader->SetFileName(filename.c_str());
-    reader->Update();
+    reader->UpdateInformation();
 
-    vtkImageData* imageData = reader->GetOutput();
+    vtkInformation* info = reader->GetOutputInformation(0);
 
-    int dims[3];
-    imageData->GetDimensions(dims);
-    
-    return std::array<int, 2>{dims[0], dims[1]};
+    int extent[6];
+
+    info->Get(vtkStreamingDemandDrivenPipeline::WHOLE_EXTENT(), extent);
+
+    return std::array<int, 2>{extent[1] - extent[0] + 1, extent[3] - extent[2] + 1};
+}
+
+float get_data_spacing(std::string filename){
+    //get spacing between the cells
+    //I can't get it to work..
+
+    vtkNew<vtkXMLImageDataReader> reader;
+    reader->SetFileName(filename.c_str());
+    reader->UpdateInformation();
+
+    vtkInformation* info = reader->GetOutputInformation(0);
+
+    double spacing[3];
+
+    info->Get(vtkDataObject::SPACING(), spacing);
+
+    return static_cast<float>(spacing[0]);
 }
 
 
@@ -61,10 +80,10 @@ float get_max_data_value(std::string filename){
 
 
 
-std::vector<std::vector<double>> load_data(std::string filename, int left, int right, int bottom, int top){
+std::vector<std::vector<float>> load_data(std::string filename, int left, int right, int bottom, int top){
     //load a specific subpart of the vti grid. the grid must be 2d. the left right bottom and up parts are included.
 
-    std::vector<std::vector<double>> grid((right - left + 1), std::vector<double>((top - bottom + 1), 0));    //initialises a 2d vector to the right size
+    std::vector<std::vector<float>> grid((right - left + 1), std::vector<float>((top - bottom + 1), 0));    //initialises a 2d vector to the right size
     
     vtkNew<vtkXMLImageDataReader> reader;
     reader->SetFileName(filename.c_str());

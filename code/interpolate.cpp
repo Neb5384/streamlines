@@ -1,5 +1,6 @@
 #include <array>
 #include <stdexcept>
+#include <mpi.h>
 
 std::array<float, 4> catmull_rom_weights(const std::array<float, 4>& p){
     //catmull rom weigths for given points
@@ -20,12 +21,12 @@ float catmull_rom(float t, const std::array<float, 4>& w){
 
 float catmull_rom_deriv(float t, const std::array<float, 4>& w, float dist = 1.0){
     // derivative of the interpolation
-    //only guarantees C0 continuity (tradeoff for 0 divergence)
+    //only guarantees C0 continuity on the edges (tradeoff for 0 divergence)
     return (t * (t * 3 * w[0] + 2 * w[1]) + w[2]) / dist;
 }
 
 std::array<float, 2> interpolate_streamfunc(float alpha, float beta, const std::array<std::array<float, 4>, 4>& psis, float dist = 1.0f){
-    //bicubic interpolation, C0 continuity and no divergence, takes streamFunction grid values (4x4),  and returns velocity .
+    //bicubic interpolation, C0 continuity on the edges and no divergence, takes streamFunction grid values (4x4),  and returns velocity .
     std::array<float, 4> hor_p;
     std::array<float, 4> ver_p;
     for (int i = 0; i < 4; i++){
@@ -44,6 +45,7 @@ std::array<float, 2> interpolate_streamfunc(float alpha, float beta, const std::
 
 std::array<std::array<float, 4>, 4> psis_from_velocity(const std::array<std::array<float, 3>, 4>& u, const std::array<std::array<float, 4>, 3>& v, float dist = 1.0f){
     //gives a psi field by discretising on u and v. (u = dpsi / dy, v =  - dpsi / dx)
+    //the discretisation error is order O(delta^2) which matches the catmull rom derivative error.
     //this assumes a divergence free MAC grid with equal spacing on both axes. dist is the cell length.
     
     std::array<std::array<float, 4>, 4> psis = {{}};
@@ -81,3 +83,31 @@ std::array<std::array<float, 4>, 4> surrounding_psis(int cell_pos_x, int cell_po
 }
 
 
+float find_delta_t(std::vector<std::vector<std::vector<float>>> data_u, std::vector<std::vector<std::vector<float>>> data_v, float alpha = 0.8, float dist = 1.0){
+    //gets the max value over all u and v,
+    //delta t is computed so that a single step cannot exceed alpha cell lengths.
+    //this function should be called on each rank with each rank's own data.
+
+    float max_value = 0;
+
+    for(int i = 0; i < data_u.size(); i ++){
+        for(int x = 0; x < data_u[0].size(); x++){
+            for(int y = 0; y < data_u[0][0].size(); y++){
+                max_value = std::max(std::abs(data_u[i][x][y]), max_value);
+            }
+        }
+    }
+
+    for(int i = 0; i < data_v.size(); i ++){
+        for(int x = 0; x < data_v[0].size(); x++){
+            for(int y = 0; y < data_v[0][0].size(); y++){
+                max_value = std::max(std::abs(data_v[i][x][y]), max_value);
+            }
+        }
+    }
+
+    MPI_Reduce(&max_value, &max_value, 1, MPI_FLOAT, MPI_MAX, 0, MPI_COMM_WORLD);   //reduce to 1 max value on rank 0
+    MPI_Bcast(&max_value, 1, MPI_FLOAT, 0, MPI_COMM_WORLD);                         // broadcast to all other ranks
+    
+    return alpha * dist / max_value;
+}

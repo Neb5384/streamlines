@@ -62,6 +62,9 @@ void dataloading_test() {
     std::array<int, 2> dimensions = get_data_dimensions(cells_path);
     std::cout << "width: " << dimensions[0] << "  height: " << dimensions[1] << "\n";
 
+    float spacing = get_data_spacing(cells_path);
+    std::cout << "spacing: " << spacing << "\n";
+
 
     std::string u_path = "../VonKarman/re20/faces_x.vti"; 
     std::string v_path = "../VonKarman/re20/faces_y.vti"; 
@@ -78,7 +81,6 @@ void dataloading_test() {
 
     float max_u = get_max_data_value(u_path);
     std::cout << "max u: " << max_u << "\n";
-
 
     float max_v = get_max_data_value(v_path);
     std::cout << "max u: " << max_v << "\n";

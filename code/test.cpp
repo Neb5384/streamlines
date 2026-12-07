@@ -4,6 +4,7 @@
 #include "dataloader.cpp"
 #include "decompose.cpp"
 #include "seed.cpp"
+#include "reconstruct.cpp"
 
 //not actual foolproof tests, more like a playground to check things.
 
@@ -33,8 +34,8 @@ void interpolation_test() {
 
 void integration_test() {
     //testing RK-4
-    double x = 1.5;
-    double y = 1.5;
+    double x = 2.5;
+    double y = 2.5;
 
     std::vector<std::vector<float>> u_field = {{
     {1, 1, 1, 1},
@@ -113,12 +114,23 @@ void seeding_test() {
 
 void domain_check_test() {
     std::vector<std::array<int,4>> subdomains = decompose_cartesian_block(0,3,2,2048,1024);
-    std::array<int,2> pos = {subdomains[0][1] - 0.5,subdomains[0][3] - 0.5}; //inside a diagonal ghost block
+    std::array<double,2> pos = {subdomains[0][1] + 0.5,subdomains[0][3] + 0.5}; //inside a diagonal ghost block
     std::array<ParticleState, 2> particlestate = check_domain(pos[0], pos[1], subdomains[0], 2048, 1024);
     std::cout << "particle state x: " << static_cast<int>(particlestate[0]) << "  particle state y: " <<  static_cast<int>(particlestate[1]) << "\n";
 
 }
 
+void reconstructing_test() {
+    StreamSection streamsection_0 = StreamSection{0,-1,{{0,0},{1,1},{2,2}}};
+    StreamSection streamsection_1 = StreamSection{0,0,{{2,2},{3,3},{4,4}}};
+    StreamSection streamsection_2 = StreamSection{0,1,{{4,4},{5,5},{6,6}}};
+
+    std::vector<StreamSection> streamsections = {streamsection_1, streamsection_2, streamsection_0};
+
+    std::vector<std::vector<std::array<double, 2>>> reconstructed = reconstruct_lines_from_sections(streamsections,1);
+
+    std::cout << "reconstructed streamline xs" <<  reconstructed[0][0][0] << "," <<  reconstructed[0][1][0] << "," <<  reconstructed[0][2][0] << "," <<  reconstructed[0][3][0] << "," <<  reconstructed[0][4][0] << "," <<  reconstructed[0][5][0] << "," <<  reconstructed[0][6][0] << "\n";
+}
 
 
 int main(int argc, char *argv []) {
@@ -128,5 +140,6 @@ int main(int argc, char *argv []) {
     decomposing_test();
     seeding_test();
     domain_check_test();
+    reconstructing_test();
 }
 

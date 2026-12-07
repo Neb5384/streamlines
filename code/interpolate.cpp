@@ -65,8 +65,8 @@ std::array<std::array<float, 4>, 4> psis_from_velocity(const std::array<std::arr
 std::array<std::array<float, 4>, 4> surrounding_psis(int cell_pos_x, int cell_pos_y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v, float dist = 1.0f){
     //gives the 4 x4 psi field surrounding a cell.
     //this assumes a padding of 1 cell.
-    if ( cell_pos_x <= 0 || cell_pos_y <= 0 || cell_pos_x >= u.size() -2 || cell_pos_y >= u.size() -2 ) {
-        throw std::invalid_argument( "cell position does not respect padding" );
+    if ( cell_pos_x <= 0 || cell_pos_y <= 0 || cell_pos_x >= u.size() -2 || cell_pos_y >= v[0].size() -2 ) {
+        throw std::out_of_range( "cell position does not respect padding" );
     }
     
     std::array<std::array<float, 3>, 4> sub_u;
@@ -75,7 +75,7 @@ std::array<std::array<float, 4>, 4> surrounding_psis(int cell_pos_x, int cell_po
     for (int i = 0; i < 4; i++){
         for (int j = 0; j < 3; j++){
             sub_u[i][j] = u[i -1 +cell_pos_x][j -1 +cell_pos_y];
-            sub_v[j][i] = v[j -1 +cell_pos_y][i -1 +cell_pos_x];    // i and j are swapped as the matrix doesnt have the same size (indexing trick to have a single loop)
+            sub_v[j][i] = v[j -1 +cell_pos_x][i -1 +cell_pos_y];    // i and j are swapped as the matrix doesnt have the same size (indexing trick to have a single loop)
         }
     }
 
@@ -83,7 +83,7 @@ std::array<std::array<float, 4>, 4> surrounding_psis(int cell_pos_x, int cell_po
 }
 
 
-float find_delta_t(std::vector<std::vector<std::vector<float>>> data_u, std::vector<std::vector<std::vector<float>>> data_v, float alpha = 0.8, float dist = 1.0){
+float find_delta_t(const std::vector<std::vector<std::vector<float>>>& data_u, const std::vector<std::vector<std::vector<float>>>& data_v, float alpha = 0.8, float dist = 1.0){
     //gets the max value over all u and v,
     //delta t is computed so that a single step cannot exceed alpha cell lengths.
     //this function should be called on each rank with each rank's own data.
@@ -106,8 +106,9 @@ float find_delta_t(std::vector<std::vector<std::vector<float>>> data_u, std::vec
         }
     }
 
-    MPI_Reduce(&max_value, &max_value, 1, MPI_FLOAT, MPI_MAX, 0, MPI_COMM_WORLD);   //reduce to 1 max value on rank 0
-    MPI_Bcast(&max_value, 1, MPI_FLOAT, 0, MPI_COMM_WORLD);                         // broadcast to all other ranks
+    float global_max_value;
+    MPI_Reduce(&max_value, &global_max_value, 1, MPI_FLOAT, MPI_MAX, 0, MPI_COMM_WORLD);   //reduce to 1 max value on rank 0
+    MPI_Bcast(&global_max_value, 1, MPI_FLOAT, 0, MPI_COMM_WORLD);                         // broadcast to all other ranks
     
-    return alpha * dist / max_value;
+    return alpha * dist / global_max_value;
 }

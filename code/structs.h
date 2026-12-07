@@ -2,12 +2,31 @@
 
 #include <vector>
 
-
-struct Streamline{
+struct StreamSeed{
+    int subdomain;
     int id;
     int section;
-    std::vector<double> points;
+    std::array<double,2> position;
 };
+
+struct StreamSection{
+    int id;
+    int section;
+    std::vector<std::array<double,2>> points;
+
+    bool direction() const{
+        return section >= 0;
+    };
+};
+
+StreamSeed new_streamseed_from_section(StreamSection streamsection, int subdomain){
+    return StreamSeed{
+        subdomain,
+        streamsection.id,
+        streamsection.section + (streamsection.direction() ? 1 : -1),
+        streamsection.points.back()
+    };
+}
 
 enum class ParticleState {
     inside, // in the domain
@@ -16,4 +35,4 @@ enum class ParticleState {
     outside_right,
     outside_down,
     outside_up,
-    };
+};

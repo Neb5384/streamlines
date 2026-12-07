@@ -1,15 +1,18 @@
 #include <vector>
 #include <array>
+#include <stdexcept>
 
 #include "interpolate.cpp"
 #include "locate_check.cpp"
 
-std::array<double,2> Rugne_Kutta_4(double x, double y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v,float delta_t, float dist = 1.0f){
+std::array<double,2> Rugne_Kutta_4(double x, double y, bool direction, float domain_start_x, float domain_start_y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v,float delta_t, float dist = 1.0f){
     //advects with rugne-kutta 4. at each point, builds a psi field if necessary (moved cell), interpolates and gets velocity.
+    //bool direction: True if Forward, False if Backward.
 
     float x_slopes[4];
     float y_slopes[4];
 
+    int direction_mult = direction ? 1 : -1;    //invert the slope if going backwards
 
     std::array<int,2> last_cell_pos{-1, -1};
     std::array<std::array<float, 4>, 4> psis;
@@ -34,19 +37,30 @@ std::array<double,2> Rugne_Kutta_4(double x, double y, const std::vector<std::ve
                 break;
         };
 
-        std::array<int,2> cell_pos = find_cell(x_n, y_n, dist);
+        std::array<int,2> cell_pos = find_cell(x_n, y_n, domain_start_x, domain_start_y, dist);
         if (cell_pos != last_cell_pos){
-            psis = surrounding_psis(cell_pos[0], cell_pos[1], u, v);
+            try{
+                psis = surrounding_psis(cell_pos[0], cell_pos[1], u, v, dist);
+            }catch (...){
+                throw std::out_of_range(
+                    "x_n: " + std::to_string(x_n)
+                    + " y_n: " + std::to_string(y_n)
+                    + " cell: " + std::to_string(cell_pos[0]) + "," + std::to_string(cell_pos[1])
+                    + " u_size: " + std::to_string(u.size()) +","+ std::to_string(u[0].size())
+                    + " v_size: " + std::to_string(v.size()) +","+ std::to_string(v[0].size())
+                );
+            };
             last_cell_pos = cell_pos;
         };
 
-        float alpha = x_n - cell_pos[0] * dist;
-        float beta = y_n - cell_pos[1] * dist;
+        std::array<int,2> global_cell_pos = find_cell(x_n, y_n, -1, -1, dist);
+        float alpha = (x_n - (global_cell_pos[0]) * dist) / dist;
+        float beta = (y_n - (global_cell_pos[1]) * dist) / dist;
 
         std::array<float, 2> p = interpolate_streamfunc(alpha, beta, psis, dist);
 
-        x_slopes[i] = p[0];
-        y_slopes[i] = p[1];
+        x_slopes[i] = p[0] * direction_mult;
+        y_slopes[i] = p[1] * direction_mult;
     };
 
     x += (x_slopes[0] + 2 * x_slopes[1] + 2 * x_slopes[2] + x_slopes[3]) / 6 * delta_t;

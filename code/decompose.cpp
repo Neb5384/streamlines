@@ -20,9 +20,9 @@ std::vector<std::array<int,4>> decompose_cartesian_block(int rank, int sub_x, in
 
 
     int left = (subcell_x * effective_size_x) / sub_x;  // + padding - padding
-    int right = ((subcell_x + 1) * effective_size_x) / sub_x + 2 * padding;
+    int right = ((subcell_x + 1) * effective_size_x) / sub_x + 2 * padding -1;  //so the range is inclusive
     int bottom = (subcell_y * effective_size_y) / sub_y;
-    int top = ((subcell_y + 1) * effective_size_y) / sub_y + 2 * padding;
+    int top = ((subcell_y + 1) * effective_size_y) / sub_y + 2 * padding -1;
 
     return std::vector<std::array<int,4>>{{left,right,bottom,top}};
 }
@@ -59,9 +59,9 @@ std::array<int,2> get_rank_idx_cartesian_block(ParticleState particlestatex, Par
     }
 
     if (particlestatey == ParticleState::outside_down){
-        rank += sub_x;  //because rank 0 is at the top but cell 0 is at the bottom
-    }else if (particlestatex == ParticleState::outside_up){
-        rank -= sub_x;
+        rank -= sub_x;  //because rank 0 is at the top but cell 0 is at the bottom
+    }else if (particlestatey == ParticleState::outside_up){
+        rank += sub_x;
     }
 
     return {rank,0};

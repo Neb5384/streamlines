@@ -65,7 +65,7 @@ std::array<std::array<float, 4>, 4> psis_from_velocity(const std::array<std::arr
 std::array<std::array<float, 4>, 4> surrounding_psis(int cell_pos_x, int cell_pos_y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v, float dist = 1.0f){
     //gives the 4 x4 psi field surrounding a cell.
     //this assumes a padding of 1 cell.
-    if ( cell_pos_x < 1 || cell_pos_y < 1 || cell_pos_x > v.size() -3 || cell_pos_y > u[0].size() -3 ) { //-3: -1 size to index, -2 to reach +2th border
+    if ( cell_pos_x < 1 || cell_pos_y < 1 || cell_pos_x > u.size() -3 || cell_pos_y > v[0].size() -3 ) { //-3: -1 size to index, -2 to reach +2th border
         throw std::out_of_range( "cell position does not respect padding" );
     }
     

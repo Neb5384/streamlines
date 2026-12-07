@@ -58,8 +58,8 @@ int main(int argc, char *argv []) {
     std::vector<std::vector<std::vector<float>>> data_v(sub_domains.size());    //sub_domain > grid data
 
     for(int i = 0; i < sub_domains.size(); i++){    //load data, block by block
-        data_u[i] = load_data(root_path + re_path + u_path, sub_domains[i][0] + exclusion_ring,  sub_domains[i][1] + exclusion_ring,  sub_domains[i][2], sub_domains[i][3] + 1);   //   +1 on y axis to get last cell border
-        data_v[i] = load_data(root_path + re_path + v_path, sub_domains[i][0],  sub_domains[i][1] + 1,  sub_domains[i][2] + exclusion_ring, sub_domains[i][3] + exclusion_ring);    //   same logic, other way around     
+        data_u[i] = load_data(root_path + re_path + u_path, sub_domains[i][0],  sub_domains[i][1] + 1,  sub_domains[i][2] + exclusion_ring, sub_domains[i][3] + exclusion_ring);   //   +1 on x axis to get last cell border
+        data_v[i] = load_data(root_path + re_path + v_path, sub_domains[i][0] + exclusion_ring,  sub_domains[i][1] + exclusion_ring,  sub_domains[i][2], sub_domains[i][3] + 1);    //   same logic, other way around     
     };
 
     //getting delta t---------------------------

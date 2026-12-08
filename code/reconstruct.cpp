@@ -4,7 +4,7 @@
 
 
 std::vector<std::vector<std::array<double, 2>>> reconstruct_lines_from_sections(const std::vector<StreamSection>& streamsections, int num_streamlines){
-    //sorts the streamsections and flattens it into streamlines. O(n) speed.
+    //sorts the streamsections and flattens it into streamlines. O(n) speed
 
     std::vector<std::vector<std::array<double, 2>>> reconstructed_streamlines(num_streamlines);    //vector containing streamlines which are vectors containing (x,y)s
 
@@ -27,7 +27,7 @@ std::vector<std::vector<std::array<double, 2>>> reconstruct_lines_from_sections(
         }
 
         for (int j = 0; j < size; j++){ //now we can access by indices
-            StreamSection streamsection = streamsections[j];
+            StreamSection streamsection = streamsections_by_lines[i][j];
             ordered_streamsections[streamsection.section - min_section] = streamsection;    //put them in, in the right order by section
         }
 
@@ -35,6 +35,7 @@ std::vector<std::vector<std::array<double, 2>>> reconstruct_lines_from_sections(
     }  
 
     for(int i = 0; i < num_streamlines; i++){
+            if (ordered_streamsections_by_lines[i].empty()){continue;}  //if the streamline is empty (should not happen)
             reconstructed_streamlines[i].push_back(ordered_streamsections_by_lines[i][0].points[0]);    //the very first point of a streamsection is pushed here as it will be ignored onn later stremsections to remove doubles.
         for (int j = 0; j < ordered_streamsections_by_lines[i].size(); j++){
             for (int k = 1; k < ordered_streamsections_by_lines[i][j].points.size(); k++){

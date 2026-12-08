@@ -1,7 +1,7 @@
 #include <iostream>
 #include <fstream>
 
-void save_to_curv(std::string filename, const std::vector<std::vector<std::array<int, 2>>> streamlines){
+void save_to_curv(std::string filename, const std::vector<std::vector<std::array<double, 2>>> streamlines){
     //save array of streamlines to curv.
 
     std::string contents;

@@ -12,7 +12,9 @@ std::array<double,2> Rugne_Kutta_4(double x, double y, bool direction, float dom
     float x_slopes[4];
     float y_slopes[4];
 
-    int direction_mult = direction ? 1 : -1;    //invert the slope if going backwards
+    if (not direction){ //if going backwards
+        delta_t *= -1;
+    }
 
     std::array<int,2> last_cell_pos{-1, -1};
     std::array<std::array<float, 4>, 4> psis;
@@ -59,8 +61,8 @@ std::array<double,2> Rugne_Kutta_4(double x, double y, bool direction, float dom
 
         std::array<float, 2> p = interpolate_streamfunc(alpha, beta, psis, dist);
 
-        x_slopes[i] = p[0] * direction_mult;
-        y_slopes[i] = p[1] * direction_mult;
+        x_slopes[i] = p[0] ;
+        y_slopes[i] = p[1] ;
     };
 
     x += (x_slopes[0] + 2 * x_slopes[1] + 2 * x_slopes[2] + x_slopes[3]) / 6 * delta_t;

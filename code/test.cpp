@@ -136,7 +136,7 @@ void reconstructing_test() {
 }
 
 void tocurv_test() {
-    std::vector<std::vector<std::array<int, 2>>> streamlines = {{{0,1},{1,1}},{{6,7},{8,9},{11,12}}};
+    std::vector<std::vector<std::array<double, 2>>> streamlines = {{{0,1},{1,1}},{{6,7},{8,9},{11,12}}};
     save_to_curv("../out/streamlines.curve",streamlines);
 }
 

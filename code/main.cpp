@@ -7,6 +7,9 @@
 #include "seed.cpp"
 #include "dataloader.cpp"
 #include "integrate.cpp"
+#include "flatten.cpp"
+#include "reconstruct.cpp"
+#include "visualise.cpp"
 
 
 
@@ -17,6 +20,8 @@ int main(int argc, char *argv []) {
     std::string cell_path = "cells.vti";
     std::string u_path = "faces_x.vti";
     std::string v_path = "faces_y.vti";
+
+    std::string save_file = "../out/streamlines.curve";
 
     int num_streamlines = 50;
 
@@ -71,7 +76,7 @@ int main(int argc, char *argv []) {
     std::vector<std::vector<StreamSeed>> in_flight_streamseeds(world_size);  //must NOT be touched during a communication
     std::vector<StreamSection> finished_streamsections; //streamsections that have been terminated
 
-    //main intregration loop--------------------------------------------------------
+    //main intregration loop--------------------------------------------------------------
 
     for (int step = 0; step < max_steps; step++){
         //MPI receive streamseeds if any
@@ -166,18 +171,66 @@ int main(int argc, char *argv []) {
         }
     }
 
-    //collecting all the streamsections to rank 0
-    int counts[world_size]; //count for each rank
-    int count = finished_streamsections.size();
-    MPI_Gather(&count,1,MPI_INT,counts,1,MPI_INT,0,MPI_COMM_WORLD);
+    //collecting all the streamsections-------------------------------------------------------------------
 
-    std::vector<StreamSection> all_streamsections; //collected streamsections of all ranks
-    MPI_Gatherv(finished_streamsections.data(), count, MPI_BYTE, all_streamsections.data(), counts, 0, MPI_BYTE, 0, MPI_COMM_WORLD);
+    //first, flatten into metadata and points
+    auto [metadata, flat_streamsections] = flatten_streamsections(finished_streamsections);    
+
+    //then, get the counts and displacements for the metadata of each rank
+    std::vector<int> meta_counts(world_size); 
+    std::vector<int> meta_displacements(world_size); 
+    int meta_count = metadata.size() * 3;
+    int meta_size;  //size = length of the receiving vector
+
+    MPI_Gather(&meta_count, 1, MPI_INT, meta_counts.data(), 1, MPI_INT, 0, MPI_COMM_WORLD);
+
+    if (world_rank == 0){   //calculate the displacements and the total vector size from the gathered counts
+        int displacement = 0;
+        for (int i = 0; i < world_size; i++){
+            meta_displacements[i] = displacement;
+            displacement += meta_counts[i];
+        }
+        meta_size = displacement / 3;
+    }
+
+    //load all the metadata
+    std::vector<std::array<int,3>> all_metadata;
+    if (world_rank == 0){
+        all_metadata.resize(meta_size);
+    }
+    MPI_Gatherv(metadata.data(), meta_count, MPI_INT, all_metadata.data(), meta_counts.data(), meta_displacements.data(), MPI_INT, 0, MPI_COMM_WORLD);
+
+    //get separate counts and displacements for the points of each rank
+    std::vector<int> point_counts(world_size); 
+    std::vector<int> point_displacements(world_size); 
+    int point_count = flat_streamsections.size() * 2;
+    int point_size; //size = length of the receiving vector
+
+    MPI_Gather(&point_count,1,MPI_INT,point_counts.data(),1,MPI_INT,0,MPI_COMM_WORLD);
+
+    if (world_rank == 0){
+        int displacement = 0;
+        for (int i = 0; i < world_size; i++){
+            point_displacements[i] = displacement;
+            displacement += point_counts[i];
+        }
+        point_size =  displacement / 2;
+    }
+
+    //load all the points
+    std::vector<std::array<double,2>> all_flat_streamsections;
+        if (world_rank == 0){
+        all_flat_streamsections.resize(point_size);
+    }
+    MPI_Gatherv(flat_streamsections.data(), point_count, MPI_DOUBLE, all_flat_streamsections.data(), point_counts.data(), point_displacements.data(), MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
 
-
-
-
+    //unflattening, reconstructing, and saving streamlines as curv-----------------------
+    if (world_rank == 0){
+        std::vector<StreamSection> unflattened_streamsections = unflatten_streamsections(all_metadata, all_flat_streamsections);
+        std::vector<std::vector<std::array<double, 2>>> reconstructed_streamlines = reconstruct_lines_from_sections(unflattened_streamsections, num_streamlines);
+        save_to_curv(save_file, reconstructed_streamlines);
+    }
 
     //MPI finalize-------------------------
     MPI_Finalize();

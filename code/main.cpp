@@ -69,7 +69,7 @@ int main(int argc, char *argv []) {
     std::vector<std::vector<StreamSection>> streamsections(sub_domains.size()); // sub_domain > multiple streamsections
     std::vector<std::vector<StreamSeed>> to_send_streamseeds(world_size);   // destination rank > multiple streamseeds
     std::vector<std::vector<StreamSeed>> in_flight_streamseeds(world_size);  //must NOT be touched during a communication
-    std::vector<StreamSection> finished_streamsections; 
+    std::vector<StreamSection> finished_streamsections; //streamsections that have been terminated
 
     //main intregration loop--------------------------------------------------------
 
@@ -165,6 +165,17 @@ int main(int argc, char *argv []) {
             }
         }
     }
+
+    //collecting all the streamsections to rank 0
+    int counts[world_size]; //count for each rank
+    int count = finished_streamsections.size();
+    MPI_Gather(&count,1,MPI_INT,counts,1,MPI_INT,0,MPI_COMM_WORLD);
+
+    std::vector<StreamSection> all_streamsections; //collected streamsections of all ranks
+    MPI_Gatherv(finished_streamsections.data(), count, MPI_BYTE, all_streamsections.data(), counts, 0, MPI_BYTE, 0, MPI_COMM_WORLD);
+
+
+
 
 
 

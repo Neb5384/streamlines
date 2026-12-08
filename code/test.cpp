@@ -1,4 +1,5 @@
 #include <iostream>
+#include <cassert>
 
 #include "integrate.cpp"
 #include "dataloader.cpp"
@@ -6,6 +7,7 @@
 #include "seed.cpp"
 #include "reconstruct.cpp"
 #include "visualise.cpp"
+#include "flatten.cpp"
 
 //not actual foolproof tests, more like a playground to check things.
 
@@ -138,6 +140,24 @@ void tocurv_test() {
     save_to_curv("../out/streamlines.curve",streamlines);
 }
 
+void flatten_test() {
+    StreamSection streamsection_0 = StreamSection{0,-1,{{0,0},{1,1},{2,2}}};
+    StreamSection streamsection_1 = StreamSection{0,0,{{2,2},{3,3},{4,4}}};
+    StreamSection streamsection_2 = StreamSection{0,1,{{4,4},{5,5},{6,6}}};
+
+    std::vector<StreamSection> streamsections = {streamsection_0, streamsection_1, streamsection_2};
+
+    auto [metadata, flattened_streamsections] = flatten_streamsections(streamsections);
+
+    std::vector<StreamSection> reconstructed_streamsections = unflatten_streamsections(metadata, flattened_streamsections);
+
+
+    assert(reconstructed_streamsections[1].points == streamsection_1.points);
+    assert(reconstructed_streamsections[1].id == streamsection_1.id);
+    assert(reconstructed_streamsections[1].section == streamsection_1.section);
+    std::cout << "streamsection flattened and reconstructed succesfully" << "\n";
+}
+
 int main(int argc, char *argv []) {
     interpolation_test();
     integration_test();
@@ -147,5 +167,6 @@ int main(int argc, char *argv []) {
     domain_check_test();
     reconstructing_test();
     tocurv_test();
+    flatten_test();
 }
 

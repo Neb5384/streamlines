@@ -5,7 +5,7 @@
 #include "interpolate.cpp"
 #include "locate_check.cpp"
 
-std::array<double,2> Rugne_Kutta_4(double x, double y, bool direction, float domain_start_x, float domain_start_y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v,float delta_t, float dist = 1.0f){
+std::array<double,2> Rugne_Kutta_4(double x, double y, bool direction, float domain_start_x, float domain_start_y, const std::vector<std::vector<float>>& u, const std::vector<std::vector<float>>& v,float delta_t, float dist = 1.0f, int exclusion_ring = 1){
     //advects with rugne-kutta 4. at each point, builds a psi field if necessary (moved cell), interpolates and gets velocity.
     //bool direction: True if Forward, False if Backward.
 
@@ -53,7 +53,7 @@ std::array<double,2> Rugne_Kutta_4(double x, double y, bool direction, float dom
             last_cell_pos = cell_pos;
         };
 
-        std::array<int,2> global_cell_pos = find_cell(x_n, y_n, -1, -1, dist);
+        std::array<int,2> global_cell_pos = find_cell(x_n, y_n, -exclusion_ring, -exclusion_ring, dist);    //to get global cell pos according to original grid.
         float alpha = (x_n - (global_cell_pos[0]) * dist) / dist;
         float beta = (y_n - (global_cell_pos[1]) * dist) / dist;
 

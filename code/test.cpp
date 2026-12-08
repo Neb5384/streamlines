@@ -5,6 +5,7 @@
 #include "decompose.cpp"
 #include "seed.cpp"
 #include "reconstruct.cpp"
+#include "visualise.cpp"
 
 //not actual foolproof tests, more like a playground to check things.
 
@@ -132,6 +133,10 @@ void reconstructing_test() {
     std::cout << "reconstructed streamline xs" <<  reconstructed[0][0][0] << "," <<  reconstructed[0][1][0] << "," <<  reconstructed[0][2][0] << "," <<  reconstructed[0][3][0] << "," <<  reconstructed[0][4][0] << "," <<  reconstructed[0][5][0] << "," <<  reconstructed[0][6][0] << "\n";
 }
 
+void tocurv_test() {
+    std::vector<std::vector<std::array<int, 2>>> streamlines = {{{0,1},{1,1}},{{6,7},{8,9},{11,12}}};
+    save_to_curv("../out/streamlines.curve",streamlines);
+}
 
 int main(int argc, char *argv []) {
     interpolation_test();
@@ -141,5 +146,6 @@ int main(int argc, char *argv []) {
     seeding_test();
     domain_check_test();
     reconstructing_test();
+    tocurv_test();
 }
 

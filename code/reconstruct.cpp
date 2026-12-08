@@ -4,6 +4,7 @@
 
 
 std::vector<std::vector<std::array<double, 2>>> reconstruct_lines_from_sections(const std::vector<StreamSection>& streamsections, int num_streamlines){
+    //sorts the streamsections and flattens it into streamlines. O(n) speed.
 
     std::vector<std::vector<std::array<double, 2>>> reconstructed_streamlines(num_streamlines);    //vector containing streamlines which are vectors containing (x,y)s
 

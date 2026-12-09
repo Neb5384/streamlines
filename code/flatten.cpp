@@ -11,7 +11,7 @@ std::tuple<std::vector<std::array<int,3>>,std::vector<std::array<double,2>>> fla
     std::vector<std::array<double,2>> positions;
 
     for (int i = 0; i < streamsections.size(); i++){
-        metadata[i] = {streamsections[i].id, streamsections[i].section, static_cast<int>(streamsections[i].points.size())};
+        metadata[i] = {streamsections[i].id, streamsections[i].section, static_cast<int>(streamsections[i].points.size())}; //we don't care about age anymore 
         positions.insert(positions.end(),streamsections[i].points.begin(),streamsections[i].points.end());
     }
     return {metadata, positions};
@@ -29,6 +29,7 @@ std::vector<StreamSection> unflatten_streamsections(const std::vector<std::array
         streamsections[i] = StreamSection{
             metadata[i][0],
             metadata[i][1],
+            0,  //placeholder age
             std::vector<std::array<double,2>> (flattened_streamsections.begin() + start_index, flattened_streamsections.begin() + end_index)
         };
         start_index = end_index;

@@ -45,41 +45,6 @@ float get_data_spacing(std::string filename){
 }
 
 
-
-float get_max_data_value(std::string filename){
-    //get the max value accross the datagrid
-
-    float max = 0;
-    
-    vtkNew<vtkXMLImageDataReader> reader;
-    reader->SetFileName(filename.c_str());
-    reader->Update();
-
-    vtkImageData* imageData = reader->GetOutput();
-
-    const int* dims = imageData->GetDimensions();
-
-    vtkPointData* pointData = imageData->GetPointData();
-    const char* name = pointData->GetArrayName(0);
-    pointData->SetActiveScalars(name);  //set the active scalar for easy access
-    
-    for (int y = 0; y < dims[1]; y++)
-    {
-        for (int x = 0; x < dims[0]; x++)
-        {
-        double* point =
-            static_cast<double*>(imageData->GetScalarPointer(x, y, 0));
-        if (std::abs(point[0]) > max){
-            max = std::abs(point[0]);
-        }
-        }
-    }
-
-    return max;
-}
-
-
-
 std::vector<std::vector<float>> load_data(std::string filename, int left, int right, int bottom, int top){
     //load a specific subpart of the vti grid. the grid must be 2d. the left right bottom and up parts are included.
 

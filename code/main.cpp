@@ -16,17 +16,17 @@
 int main(int argc, char *argv []) {
     //vars----------------------------------
     std::string root_path = "../VonKarman/";
-    std::string re_path = "Re20/";
+    std::string re_path = "Re5000/";
     std::string cell_path = "cells.vti";
     std::string u_path = "faces_x.vti";
     std::string v_path = "faces_y.vti";
 
     std::string save_file = "../out/streamlines.curve";
 
-    int num_streamlines = 500;
+    int num_streamlines = 350;
 
     float alpha = 0.4;  //max cell-relative advancement in a step
-    int max_steps = 5000;
+    int max_steps = 15000;
 
     int exclusion_ring = 1; //for each cell to have all its corresponding faces.
     int border = 1;
@@ -42,8 +42,17 @@ int main(int argc, char *argv []) {
     int world_rank;
     MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
 
-    MPI_Request requests[world_size];       //initialising requests array to keep track of all the requests we sent
-    for(int i = 0; i < world_size; i++){requests[i] = MPI_REQUEST_NULL;};
+    MPI_Request send_requests[world_size];       //initialising requests array to keep track of the sends we have done for streamseeds
+    for(int i = 0; i < world_size; i++){send_requests[i] = MPI_REQUEST_NULL;};
+
+    MPI_Request reduce_request = MPI_REQUEST_NULL;      //keep track of our reduce operation for termination
+
+    bool global_work = true;    //is there any work left globally
+    int global_work_todo = num_streamlines * 2; // * 2 because we advect in 2 directions.
+    int global_work_done = 0;
+    int local_work_done = 0;
+    int in_flight_local_work_done; //do not touchduring communication
+
 
     //general info getters----------------------
     std::array<int, 2> grid_dimensions = get_data_dimensions(root_path + re_path + cell_path);
@@ -78,8 +87,9 @@ int main(int argc, char *argv []) {
 
     //main intregration loop--------------------------------------------------------------
 
-    for (int step = 0; step < max_steps; step++){
-        //MPI receive streamseeds if any
+    while (global_work){
+
+        //MPI receive streamseeds if any----------------------------------------------------
         for(int rank = 0; rank < to_send_streamseeds.size(); rank++){
             if (rank == world_rank){continue;}
             int something_sent;
@@ -109,53 +119,86 @@ int main(int argc, char *argv []) {
             }  
         }
 
-
-        //Convert streamseeds to streamlines
+        //Convert streamseeds to streamlines--------------------------------------------------
         for(int i = 0; i < sub_domains.size(); i++){
             for(int j = 0; j < streamseeds[i].size(); j++){
-                streamsections[i].push_back(StreamSection{streamseeds[i][j].id, streamseeds[i][j].section, {streamseeds[i][j].position}}); //adds streamseed as streamsection to the right domain
+                streamsections[i].push_back(StreamSection{streamseeds[i][j].id, streamseeds[i][j].section, streamseeds[i][j].age, {streamseeds[i][j].position}}); //adds streamseed as streamsection to the right domain
             }
         }
         streamseeds.assign(sub_domains.size(), {});
 
+        //Termination check---------------------------------------------------------------------
+        bool local_work = false;
+        for (int i = 0; i < streamsections.size(); i++){
+            if (streamsections[i].size() != 0){
+                local_work = true;
+                break;
+            }
+        }
+        if (not local_work){    //if we have no local work
+            int prev_done;  
+            MPI_Test(&reduce_request, &prev_done, MPI_STATUS_IGNORE); //has the previous reduce been done
+            if (prev_done){
+                if (global_work_done == global_work_todo){  //if we have done everything
+                    global_work = false;    //no global work left
+                }else{
+                    in_flight_local_work_done = local_work_done; // only moment this is safe to modify
+                    MPI_Iallreduce(&in_flight_local_work_done, &global_work_done, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD, &reduce_request);
+                }
+            }
+        }
 
-        //Advect streamlines
+
+        //Advect streamlines--------------------------------------------------------------------
         for(int subd = 0; subd < sub_domains.size(); subd++){    //for each subdomain
             for(int strm = 0; strm < streamsections[subd].size();){    //for each streamsection in that subdomain
                 //advancing with RK-4
                 std::array<double,2> new_pos = Rugne_Kutta_4(streamsections[subd][strm].points.back()[0], streamsections[subd][strm].points.back()[1], streamsections[subd][strm].direction(), sub_domains[subd][0], sub_domains[subd][2], data_u[subd], data_v[subd], delta_t, cell_spacing);
                 streamsections[subd][strm].points.push_back(new_pos);
+                streamsections[subd][strm].age += 1;
 
-                //deciding what to d with the particle (has left subdomain ?)
-                std::array<ParticleState, 2> particlestate = check_domain(new_pos[0], new_pos[1], sub_domains[subd], x_cells, y_cells, cell_spacing);
+                //terminating to old particles
+                if (streamsections[subd][strm].age > max_steps){
+                    finished_streamsections.push_back(std::move(streamsections[subd][strm])); // saving the streamsection
+                    local_work_done += 1; //count streamline as finished only in this case.
 
-                if(particlestate[0] != ParticleState::inside or particlestate[1] != ParticleState::inside){//if particle did not remain in its subdomain
-                    if(particlestate[0] == ParticleState::terminate){ //the streamsection has hit a border, save it and remove it
-                        finished_streamsections.push_back(std::move(streamsections[subd][strm])); // saving the streamsection
-                    }else{  
-                        auto [rank, subdomain] = get_rank_idx_cartesian_block(particlestate[0], particlestate[1], world_rank, subdivisions[0]);//the streamline has moved rank or subdomain
-                        if(rank == world_rank){ // the streamline has moved subdomain
-                            streamsections[subdomain].push_back(std::move((streamsections[subd][strm]))); //moving streamsection into its right subdomain
-                        }else{ // the streamline has moved rank
-                            //save the streamsection, make a new streamseed out of its end to send
-                            StreamSeed to_send_streamseed = new_streamseed_from_section(streamsections[subd][strm], subdomain);
-                            to_send_streamseeds[rank].push_back(to_send_streamseed);
-                            finished_streamsections.push_back(std::move(streamsections[subd][strm]));
-                        }
-                    }
                     std::swap(streamsections[subd][strm], streamsections[subd].back());  //swapping it to the end for delete
                     streamsections[subd].pop_back();   //delete
-                }else{
-                    strm++; //incrementing the counter only when we haven't remove a streamsection so we go over all streamsecrtions.
+                }
+                else {
+
+                    //deciding what to d with the particle (has left subdomain ?)
+                    std::array<ParticleState, 2> particlestate = check_domain(new_pos[0], new_pos[1], sub_domains[subd], x_cells, y_cells, cell_spacing);
+
+                    if(particlestate[0] != ParticleState::inside or particlestate[1] != ParticleState::inside){//if particle did not remain in its subdomain
+                        if(particlestate[0] == ParticleState::terminate){ //the streamsection has hit a border, save it and remove it
+                            finished_streamsections.push_back(std::move(streamsections[subd][strm])); // saving the streamsection
+                            local_work_done += 1; //count streamline as finished only in this case.
+                        }else{  
+                            auto [rank, subdomain] = get_rank_idx_cartesian_block(particlestate[0], particlestate[1], world_rank, subdivisions[0]);//the streamline has moved rank or subdomain
+                            if(rank == world_rank){ // the streamline has moved subdomain
+                                streamsections[subdomain].push_back(std::move((streamsections[subd][strm]))); //moving streamsection into its right subdomain
+                            }else{ // the streamline has moved rank
+                                //save the streamsection, make a new streamseed out of its end to send
+                                StreamSeed to_send_streamseed = new_streamseed_from_section(streamsections[subd][strm], subdomain);
+                                to_send_streamseeds[rank].push_back(to_send_streamseed);
+                                finished_streamsections.push_back(std::move(streamsections[subd][strm]));
+                            }
+                        }
+                        std::swap(streamsections[subd][strm], streamsections[subd].back());  //swapping it to the end for delete
+                        streamsections[subd].pop_back();   //delete
+                    }else{
+                        strm++; //incrementing the counter only when we haven't remove a streamsection so we go over all streamsecrtions.
+                    }
                 }
             }
         }
 
-        //MPI sending streamseeds (non-blocking until next send)
+        //MPI sending streamseeds (non-blocking)-----------------------------------------------------------------
         for(int rank = 0; rank < to_send_streamseeds.size(); rank++){
             if(to_send_streamseeds[rank].size() != 0 and rank != world_rank){  //only if we have something to send.
                 int prev_received;
-                MPI_Test(&requests[rank], &prev_received, MPI_STATUS_IGNORE); //check that receiver has received our PREVIOUS seeds (necessary safeguard)
+                MPI_Test(&send_requests[rank], &prev_received, MPI_STATUS_IGNORE); //check that receiver has received our PREVIOUS seeds (necessary safeguard)
                 if (prev_received){
                     in_flight_streamseeds[rank] = to_send_streamseeds[rank]; // now we can modify in_flight_streamseeds[rank] without risk (only moment we can assume they are not)
                     to_send_streamseeds[rank] = {};
@@ -165,10 +208,14 @@ int main(int argc, char *argv []) {
                             rank,               //destination
                             0, 
                             MPI_COMM_WORLD, 
-                            &requests[rank]);
+                            &send_requests[rank]);
                 }   //else: continue, will be tried at the next loop
             }
         }
+
+
+
+
     }
 
     //collecting all the streamsections-------------------------------------------------------------------

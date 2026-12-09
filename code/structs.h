@@ -6,12 +6,14 @@ struct StreamSeed{
     int subdomain;
     int id;
     int section;
+    int age;
     std::array<double,2> position;
 };
 
 struct StreamSection{
     int id;
     int section;
+    int age;
     std::vector<std::array<double,2>> points;
 
     bool direction() const{
@@ -24,6 +26,7 @@ StreamSeed new_streamseed_from_section(StreamSection streamsection, int subdomai
         subdomain,
         streamsection.id,
         streamsection.section + (streamsection.direction() ? 1 : -1),
+        streamsection.age,
         streamsection.points.back()
     };
 }

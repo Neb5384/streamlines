@@ -23,7 +23,7 @@ int main(int argc, char *argv []) {
 
     std::string save_file = "../out/streamlines.curve";
 
-    int num_streamlines = 50;
+    int num_streamlines = 500;
 
     float alpha = 0.4;  //max cell-relative advancement in a step
     int max_steps = 5000;

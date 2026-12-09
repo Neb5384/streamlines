@@ -8,9 +8,12 @@ std::vector<std::vector<std::array<double, 2>>> reconstruct_lines_from_sections(
 
     std::vector<std::vector<std::array<double, 2>>> reconstructed_streamlines(num_streamlines);    //vector containing streamlines which are vectors containing (x,y)s
 
-    std::vector<std::vector<StreamSection>> streamsections_by_lines(num_streamlines); //first, organise them all into their own streamline
+    std::vector<std::vector<StreamSection>> streamsections_by_lines(num_streamlines); //first, organise them all into their own streamline, and invert the ones done backward.
     for(int i = 0; i < streamsections.size(); i++){
         StreamSection streamsection = streamsections[i];
+        if (streamsection.section < 0){
+            std::reverse(streamsection.points.begin(), streamsection.points.end());
+        }
         streamsections_by_lines[streamsection.id].push_back(streamsection);
     }
 

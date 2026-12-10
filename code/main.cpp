@@ -9,7 +9,7 @@
 #include "integrate.cpp"
 #include "flatten.cpp"
 #include "reconstruct.cpp"
-#include "visualise.cpp"
+#include "save.cpp"
 
 
 
@@ -22,8 +22,12 @@ int main(int argc, char *argv []) {
     std::string v_path = "faces_y.vti";
 
     std::string save_file = "../out/streamlines.curve";
+    std::string metric_loads_file = "../out/loads.csv";
+    std::string metric_transfers_file = "../out/transfers.csv";
+    std::string metric_time_file = "../out/time.csv";
 
-    int num_streamlines = 350;
+
+    int num_streamlines = 1000;
 
     float alpha = 0.4;  //max cell-relative advancement in a step
     int max_steps = 15000;
@@ -35,6 +39,7 @@ int main(int argc, char *argv []) {
 
     //MPI init----------------------------------
     MPI_Init(NULL, NULL);
+    double metric_total_time_start = MPI_Wtime(); //calculated time starts now !!
 
     int world_size;
     MPI_Comm_size(MPI_COMM_WORLD, &world_size);
@@ -51,8 +56,23 @@ int main(int argc, char *argv []) {
     int global_work_todo = num_streamlines * 2; // * 2 because we advect in 2 directions.
     int global_work_done = 0;
     int local_work_done = 0;
-    int in_flight_local_work_done; //do not touchduring communication
+    int in_flight_local_work_done; //do not touch during communication
 
+    //metrics trackers-------------------------
+    double metric_time_section; //reused to time sections
+    float metric_total_time;
+    float metric_load_time;
+    float metric_integration_time;
+    float metric_collection_time;
+    float metric_reconstruction_time;
+    float metric_saving_time;
+
+    int metric_transfers = 0; // number of streamseeds sent to other ranks
+    int metric_all_transfers; //total number of streamseeds sent between ranks.
+
+    std::vector<int> metric_loads; // number of particles on this rank over time
+    std::vector<int> metric_all_loads;   //loads on all ranks over time
+    float metric_load_dt = 0.01; //each how much time do  we want to update the loads. this is important as a process can do a lot more steps than another in the same time.
 
     //general info getters----------------------
     std::array<int, 2> grid_dimensions = get_data_dimensions(root_path + re_path + cell_path);
@@ -68,6 +88,7 @@ int main(int argc, char *argv []) {
     std::vector<std::vector<StreamSeed>> streamseeds = per_process_seeding(sub_domains, world_rank, world_size, num_streamlines, border + ghost_cells, cell_spacing); //sub_domain > multiple streamseeds
 
     //data loading-----------------------------
+    metric_time_section = MPI_Wtime();
     std::vector<std::vector<std::vector<float>>> data_u(sub_domains.size());    //sub_domain > grid data
     std::vector<std::vector<std::vector<float>>> data_v(sub_domains.size());    //sub_domain > grid data
 
@@ -75,6 +96,7 @@ int main(int argc, char *argv []) {
         data_u[i] = load_data(root_path + re_path + u_path, sub_domains[i][0],  sub_domains[i][1] + 1,  sub_domains[i][2] + exclusion_ring, sub_domains[i][3] + exclusion_ring);   //   +1 on x axis to get last cell border
         data_v[i] = load_data(root_path + re_path + v_path, sub_domains[i][0] + exclusion_ring,  sub_domains[i][1] + exclusion_ring,  sub_domains[i][2], sub_domains[i][3] + 1);    //   same logic, other way around     
     };
+    metric_load_time = MPI_Wtime() - metric_time_section;
 
     //getting delta t---------------------------
     float delta_t = find_delta_t(data_u, data_v, alpha, cell_spacing);
@@ -84,6 +106,11 @@ int main(int argc, char *argv []) {
     std::vector<std::vector<StreamSeed>> to_send_streamseeds(world_size);   // destination rank > multiple streamseeds
     std::vector<std::vector<StreamSeed>> in_flight_streamseeds(world_size);  //must NOT be touched during a communication
     std::vector<StreamSection> finished_streamsections; //streamsections that have been terminated
+
+    //setting clock----------------------------
+    MPI_Barrier(MPI_COMM_WORLD); //so that load measurements are a little more aligned.
+    double loadclock = MPI_Wtime();
+    double metric_integration_time_start = MPI_Wtime();
 
     //main intregration loop--------------------------------------------------------------
 
@@ -148,9 +175,18 @@ int main(int argc, char *argv []) {
             }
         }
 
+        //keep track of load---------------------------------------------------------
+        if((MPI_Wtime() - loadclock) > metric_load_dt){ //have we passed dt time ("logging interval")
+            metric_loads.push_back(0);
+            for(int subd = 0; subd < sub_domains.size(); subd++){
+                metric_loads.back() += streamsections[subd].size();
+            }
+            loadclock += metric_load_dt;   
+        }
 
         //Advect streamlines--------------------------------------------------------------------
         for(int subd = 0; subd < sub_domains.size(); subd++){    //for each subdomain
+
             for(int strm = 0; strm < streamsections[subd].size();){    //for each streamsection in that subdomain
                 //advancing with RK-4
                 std::array<double,2> new_pos = Rugne_Kutta_4(streamsections[subd][strm].points.back()[0], streamsections[subd][strm].points.back()[1], streamsections[subd][strm].direction(), sub_domains[subd][0], sub_domains[subd][2], data_u[subd], data_v[subd], delta_t, cell_spacing);
@@ -183,6 +219,7 @@ int main(int argc, char *argv []) {
                                 StreamSeed to_send_streamseed = new_streamseed_from_section(streamsections[subd][strm], subdomain);
                                 to_send_streamseeds[rank].push_back(to_send_streamseed);
                                 finished_streamsections.push_back(std::move(streamsections[subd][strm]));
+                                metric_transfers += 1;
                             }
                         }
                         std::swap(streamsections[subd][strm], streamsections[subd].back());  //swapping it to the end for delete
@@ -212,13 +249,11 @@ int main(int argc, char *argv []) {
                 }   //else: continue, will be tried at the next loop
             }
         }
-
-
-
-
     }
+    metric_integration_time =  MPI_Wtime() - metric_integration_time_start;
 
     //collecting all the streamsections-------------------------------------------------------------------
+    metric_time_section = MPI_Wtime();
 
     //first, flatten into metadata and points
     auto [metadata, flat_streamsections] = flatten_streamsections(finished_streamsections);    
@@ -275,9 +310,37 @@ int main(int argc, char *argv []) {
     //unflattening, reconstructing, and saving streamlines as curv-----------------------
     if (world_rank == 0){
         std::vector<StreamSection> unflattened_streamsections = unflatten_streamsections(all_metadata, all_flat_streamsections);
+        metric_collection_time = MPI_Wtime() - metric_time_section;
+        metric_time_section = MPI_Wtime();
         std::vector<std::vector<std::array<double, 2>>> reconstructed_streamlines = reconstruct_lines_from_sections(unflattened_streamsections, num_streamlines);
+        metric_reconstruction_time = MPI_Wtime() - metric_time_section;
+        metric_time_section = MPI_Wtime();
         save_to_curv(save_file, reconstructed_streamlines);
+        metric_saving_time = MPI_Wtime() - metric_time_section;
     }
+
+    //collecting the metrics----------------------------------------------------------------------
+    metric_total_time = MPI_Wtime() - metric_total_time_start;  //and total counted time stops now !
+
+    MPI_Reduce(&metric_transfers, &metric_all_transfers, 1, MPI_INT, MPI_SUM, 0, MPI_COMM_WORLD); //sum on the transfers
+
+    //because the loads are counted every dt time without a real synchronisation, the size of the vector can vary by 1.
+    //the easiest solution is to just truncate to min loads size (load count would have been 0 anyway)
+    int local_load_count = metric_loads.size();
+    int load_count;
+    MPI_Allreduce(&local_load_count, &load_count, 1, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
+    
+    metric_all_loads.resize(load_count * world_size);
+    MPI_Gather(metric_loads.data(), load_count, MPI_INT, metric_all_loads.data(), load_count, MPI_INT, 0, MPI_COMM_WORLD);
+
+    if (world_rank == 0){
+        save_time(metric_time_file, metric_total_time, metric_load_time, metric_integration_time, metric_collection_time, metric_reconstruction_time, metric_saving_time, 0, true);
+        save_transfers(metric_transfers_file, metric_all_transfers, 0, true);
+        save_loads(metric_loads_file, metric_all_loads, load_count, world_size, 0, true);
+    }
+
+
+    
 
     //MPI finalize-------------------------
     MPI_Finalize();

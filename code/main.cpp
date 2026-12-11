@@ -15,8 +15,8 @@
 
 int main(int argc, char *argv []) {
     //get arguments-------------------------
-    if (argc != 6){
-        std::cerr << "Usage: mpirun -np <num_processes(int)> ./streamlines <re(Re20 / Re100 / Re5000)> <decomposition(cartesian)< <streamlines(int)> <run(int)> <overwrite(0/1)> \n";
+    if (argc != 7){
+        std::cerr << "Usage: mpirun -np <num_processes(int)> ./streamlines <re(Re20 / Re100 / Re5000)> <decomposition(cartesian)< <streamlines(int)> <run(int)> <overwrite(0/1)> <save_streamlines(0/1)>\n";
         return 1;
     }
     std::string re = argv[1];
@@ -24,6 +24,7 @@ int main(int argc, char *argv []) {
     int num_streamlines = atoi(argv[3]);
     int run = atoi(argv[4]);
     bool overwrite = atoi(argv[5]);
+    bool save_streamlines = atoi(argv[6]);
 
     //vars----------------------------------
     std::string root_path = "../VonKarman/";
@@ -323,7 +324,7 @@ int main(int argc, char *argv []) {
         std::vector<std::vector<std::array<double, 2>>> reconstructed_streamlines = reconstruct_lines_from_sections(unflattened_streamsections, num_streamlines);
         metric_reconstruction_time = MPI_Wtime() - metric_time_section;
         metric_time_section = MPI_Wtime();
-        save_to_curv(save_file, reconstructed_streamlines);
+        if(save_streamlines){save_to_curv(save_file, reconstructed_streamlines);}
         metric_saving_time = MPI_Wtime() - metric_time_section;
     }
 
@@ -342,9 +343,9 @@ int main(int argc, char *argv []) {
     MPI_Gather(metric_loads.data(), load_count, MPI_INT, metric_all_loads.data(), load_count, MPI_INT, 0, MPI_COMM_WORLD);
 
     if (world_rank == 0){
-        save_time(overwrite, world_size, re, decomposition, run, metric_time_file, metric_total_time, metric_load_time, metric_integration_time, metric_collection_time, metric_reconstruction_time, metric_saving_time);
-        save_transfers(overwrite, world_size, re, decomposition, run, metric_transfers_file, metric_all_transfers);
-        save_loads(overwrite, world_size, re, decomposition, run, metric_loads_file, metric_all_loads, load_count);
+        save_time(overwrite, world_size, num_streamlines, re, decomposition, run, metric_time_file, metric_total_time, metric_load_time, metric_integration_time, metric_collection_time, metric_reconstruction_time, metric_saving_time);
+        save_transfers(overwrite, world_size, num_streamlines, re, decomposition, run, metric_transfers_file, metric_all_transfers);
+        save_loads(overwrite, world_size, num_streamlines, re, decomposition, run, metric_loads_file, metric_all_loads, load_count);
     }
 
 

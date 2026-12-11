@@ -1,1 +1,24 @@
-processes, re, decomposition, run, transfers 
+processes, streamlines, re, decomposition, run, transfers
+1, 250, Re20, cartesian, 0, 0
+1, 50, Re20, cartesian, 0, 0
+1, 250, Re20, cartesian, 1, 0
+1, 50, Re20, cartesian, 1, 0
+1, 250, Re20, cartesian, 2, 0
+1, 50, Re20, cartesian, 2, 0
+1, 250, Re20, cartesian, 3, 0
+1, 50, Re20, cartesian, 3, 0
+1, 250, Re20, cartesian, 4, 0
+1, 50, Re20, cartesian, 4, 0
+1, 250, Re20, cartesian, 5, 0
+1, 50, Re20, cartesian, 5, 0
+1, 250, Re20, cartesian, 6, 0
+1, 50, Re20, cartesian, 6, 0
+1, 250, Re20, cartesian, 7, 0
+1, 50, Re20, cartesian, 7, 0
+1, 250, Re20, cartesian, 8, 0
+1, 50, Re20, cartesian, 8, 0
+1, 250, Re20, cartesian, 9, 0
+1, 50, Re20, cartesian, 9, 0
+1, 250, Re100, cartesian, 0, 0
+1, 50, Re100, cartesian, 0, 0
+1, 250, Re100, cartesian, 1, 0

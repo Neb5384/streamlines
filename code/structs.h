@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <array>
 
 struct StreamSeed{
     int subdomain;

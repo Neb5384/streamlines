@@ -12,7 +12,7 @@ STREAMLINES_PER_TASK=50
 
 cd build
 for tasks in 1 2 4 8 16 32 56; do
-    for re in Re20 Re100 Re500; do
+    for re in Re20 Re100 Re5000; do
         for run in  {0..9}; do
             srun -n $tasks ./streamlines $re cartesian 250 $run 0 0
             srun -n $tasks ./streamlines $re cartesian $((STREAMLINES_PER_TASK * tasks)) $run 0 0

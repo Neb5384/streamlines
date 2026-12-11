@@ -7,7 +7,7 @@ cmake ..
 
 cd build
 make streamlines 
-mpirun -np 8 ./streamlines
+mpirun -np 8 ./streamlines Re20 cartesian 1000 0 1
 
 ## test :
 

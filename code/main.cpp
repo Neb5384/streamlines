@@ -14,20 +14,28 @@
 
 
 int main(int argc, char *argv []) {
+    //get arguments-------------------------
+    if (argc != 6){
+        std::cerr << "Usage: mpirun -np <num_processes(int)> ./streamlines <re(Re20 / Re100 / Re5000)> <decomposition(cartesian)< <streamlines(int)> <run(int)> <overwrite(0/1)> \n";
+        return 1;
+    }
+    std::string re = argv[1];
+    std::string decomposition = argv[2];
+    int num_streamlines = atoi(argv[3]);
+    int run = atoi(argv[4]);
+    bool overwrite = atoi(argv[5]);
+
     //vars----------------------------------
     std::string root_path = "../VonKarman/";
-    std::string re_path = "Re5000/";
-    std::string cell_path = "cells.vti";
-    std::string u_path = "faces_x.vti";
-    std::string v_path = "faces_y.vti";
+    std::string cell_path = "/cells.vti";
+    std::string u_path = "/faces_x.vti";
+    std::string v_path = "/faces_y.vti";
 
     std::string save_file = "../out/streamlines.curve";
     std::string metric_loads_file = "../out/loads.csv";
     std::string metric_transfers_file = "../out/transfers.csv";
     std::string metric_time_file = "../out/time.csv";
 
-
-    int num_streamlines = 1000;
 
     float alpha = 0.4;  //max cell-relative advancement in a step
     int max_steps = 15000;
@@ -75,10 +83,10 @@ int main(int argc, char *argv []) {
     float metric_load_dt = 0.01; //each how much time do  we want to update the loads. this is important as a process can do a lot more steps than another in the same time.
 
     //general info getters----------------------
-    std::array<int, 2> grid_dimensions = get_data_dimensions(root_path + re_path + cell_path);
+    std::array<int, 2> grid_dimensions = get_data_dimensions(root_path + re + cell_path);
     int x_cells = grid_dimensions[0] - 2 * exclusion_ring;
     int y_cells = grid_dimensions[1] - 2 * exclusion_ring;
-    float cell_spacing = get_data_spacing(root_path + re_path + cell_path);
+    float cell_spacing = get_data_spacing(root_path + re + cell_path);
 
     //domain decomposing-----------------------
     std::array<int,2> subdivisions = best_cartesian_blcok_subdivision(world_size);
@@ -93,8 +101,8 @@ int main(int argc, char *argv []) {
     std::vector<std::vector<std::vector<float>>> data_v(sub_domains.size());    //sub_domain > grid data
 
     for(int i = 0; i < sub_domains.size(); i++){    //load data, block by block
-        data_u[i] = load_data(root_path + re_path + u_path, sub_domains[i][0],  sub_domains[i][1] + 1,  sub_domains[i][2] + exclusion_ring, sub_domains[i][3] + exclusion_ring);   //   +1 on x axis to get last cell border
-        data_v[i] = load_data(root_path + re_path + v_path, sub_domains[i][0] + exclusion_ring,  sub_domains[i][1] + exclusion_ring,  sub_domains[i][2], sub_domains[i][3] + 1);    //   same logic, other way around     
+        data_u[i] = load_data(root_path + re + u_path, sub_domains[i][0],  sub_domains[i][1] + 1,  sub_domains[i][2] + exclusion_ring, sub_domains[i][3] + exclusion_ring);   //   +1 on x axis to get last cell border
+        data_v[i] = load_data(root_path + re + v_path, sub_domains[i][0] + exclusion_ring,  sub_domains[i][1] + exclusion_ring,  sub_domains[i][2], sub_domains[i][3] + 1);    //   same logic, other way around     
     };
     metric_load_time = MPI_Wtime() - metric_time_section;
 
@@ -334,9 +342,9 @@ int main(int argc, char *argv []) {
     MPI_Gather(metric_loads.data(), load_count, MPI_INT, metric_all_loads.data(), load_count, MPI_INT, 0, MPI_COMM_WORLD);
 
     if (world_rank == 0){
-        save_time(metric_time_file, metric_total_time, metric_load_time, metric_integration_time, metric_collection_time, metric_reconstruction_time, metric_saving_time, 0, true);
-        save_transfers(metric_transfers_file, metric_all_transfers, 0, true);
-        save_loads(metric_loads_file, metric_all_loads, load_count, world_size, 0, true);
+        save_time(overwrite, world_size, re, decomposition, run, metric_time_file, metric_total_time, metric_load_time, metric_integration_time, metric_collection_time, metric_reconstruction_time, metric_saving_time);
+        save_transfers(overwrite, world_size, re, decomposition, run, metric_transfers_file, metric_all_transfers);
+        save_loads(overwrite, world_size, re, decomposition, run, metric_loads_file, metric_all_loads, load_count);
     }
 
 

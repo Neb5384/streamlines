@@ -1,2 +1,2 @@
 processes,streamlines,re,decomposition,run,total,load,integration,collection,reconstruction,saving 
-8,1000,Re5000,cartesian,0,4.398320,0.137511,2.856155,0.319693,0.926615,0.000000
+8,5000,Re5000,cartesian,0,17.315392,0.113020,12.411448,1.715037,2.817057,0.000000

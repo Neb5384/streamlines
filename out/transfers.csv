@@ -1,2 +1,2 @@
 processes,streamlines,re,decomposition,run,transfers 
-8,1000,Re5000,cartesian,0,3738
+8,5000,Re5000,cartesian,0,18030

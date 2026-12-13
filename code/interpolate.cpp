@@ -91,16 +91,16 @@ float find_delta_t(const std::vector<std::vector<std::vector<float>>>& data_u, c
     float max_value = 0;
 
     for(int i = 0; i < data_u.size(); i ++){
-        for(int x = 0; x < data_u[0].size(); x++){
-            for(int y = 0; y < data_u[0][0].size(); y++){
+        for(int x = 0; x < data_u[i].size(); x++){
+            for(int y = 0; y < data_u[i][x].size(); y++){
                 max_value = std::max(std::abs(data_u[i][x][y]), max_value);
             }
         }
     }
 
     for(int i = 0; i < data_v.size(); i ++){
-        for(int x = 0; x < data_v[0].size(); x++){
-            for(int y = 0; y < data_v[0][0].size(); y++){
+        for(int x = 0; x < data_v[i].size(); x++){
+            for(int y = 0; y < data_v[i][x].size(); y++){
                 max_value = std::max(std::abs(data_v[i][x][y]), max_value);
             }
         }

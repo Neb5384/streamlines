@@ -16,7 +16,7 @@
 int main(int argc, char *argv []) {
     //get arguments-------------------------
     if (argc != 7){
-        std::cerr << "Usage: mpirun -np <num_processes(int)> ./streamlines <re(Re20 / Re100 / Re5000)> <decomposition(cartesian)< <streamlines(int)> <run(int)> <overwrite(0/1)> <save_streamlines(0/1)>\n";
+        std::cerr << "Usage: mpirun -np <num_processes(int)> ./streamlines <re(Re20 / Re100 / Re5000)> <decomposition(cartesian/zorder)< <streamlines(int)> <run(int)> <overwrite(0/1)> <save_streamlines(0/1)>\n";
         return 1;
     }
     std::string re = argv[1];
@@ -90,8 +90,9 @@ int main(int argc, char *argv []) {
     float cell_spacing = get_data_spacing(root_path + re + cell_path);
 
     //domain decomposing-----------------------
-    std::array<int,2> subdivisions = best_cartesian_blcok_subdivision(world_size);
-    std::vector<std::array<int,4>> sub_domains = decompose_cartesian_block(world_rank, subdivisions[0], subdivisions[1], x_cells, y_cells, border, ghost_cells);    
+
+    std::array<int,2> subdivisions;
+    std::vector<std::array<int,4>> sub_domains = decompose(decomposition, world_rank, world_size, x_cells, y_cells, subdivisions, border, ghost_cells); 
 
     //seeding----------------------------------
     std::vector<std::vector<StreamSeed>> streamseeds = per_process_seeding(sub_domains, world_rank, world_size, num_streamlines, border + ghost_cells, cell_spacing); //sub_domain > multiple streamseeds
@@ -220,7 +221,8 @@ int main(int argc, char *argv []) {
                             finished_streamsections.push_back(std::move(streamsections[subd][strm])); // saving the streamsection
                             local_work_done += 1; //count streamline as finished only in this case.
                         }else{  
-                            auto [rank, subdomain] = get_rank_idx_cartesian_block(particlestate[0], particlestate[1], world_rank, subdivisions[0]);//the streamline has moved rank or subdomain
+                            auto [rank, subdomain] = get_rank_idx(decomposition, particlestate[0], particlestate[1], world_rank, world_size, subd, subdivisions[0], subdivisions[1]);//the streamline has moved rank or subdomain
+
                             if(rank == world_rank){ // the streamline has moved subdomain
                                 streamsections[subdomain].push_back(std::move((streamsections[subd][strm]))); //moving streamsection into its right subdomain
                             }else{ // the streamline has moved rank

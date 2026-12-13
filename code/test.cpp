@@ -88,12 +88,6 @@ void dataloading_test() {
     std::vector<std::vector<float>> subgrid_v = load_data(v_path,0,100,0,100);
     std::cout << "v[0][0]: " << subgrid_v[0][0] << "  v[100][100]: " << subgrid_v[100][100] << "\n";
 
-    float max_u = get_max_data_value(u_path);
-    std::cout << "max u: " << max_u << "\n";
-
-    float max_v = get_max_data_value(v_path);
-    std::cout << "max u: " << max_v << "\n";
-
     
 }
 
@@ -141,9 +135,9 @@ void tocurv_test() {
 }
 
 void flatten_test() {
-    StreamSection streamsection_0 = StreamSection{0,-1,{{0,0},{1,1},{2,2}}};
-    StreamSection streamsection_1 = StreamSection{0,0,{{2,2},{3,3},{4,4}}};
-    StreamSection streamsection_2 = StreamSection{0,1,{{4,4},{5,5},{6,6}}};
+    StreamSection streamsection_0 = StreamSection{0,-1,0,{{0,0},{1,1},{2,2}}};
+    StreamSection streamsection_1 = StreamSection{0,0,0,{{2,2},{3,3},{4,4}}};
+    StreamSection streamsection_2 = StreamSection{0,1,0,{{4,4},{5,5},{6,6}}};
 
     std::vector<StreamSection> streamsections = {streamsection_0, streamsection_1, streamsection_2};
 

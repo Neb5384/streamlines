@@ -67,3 +67,125 @@ std::array<int,2> get_rank_idx_cartesian_block(ParticleState particlestatex, Par
 
     return {rank,0};
 }
+
+std::array<int,2> uninterleave_bits(int index){
+    //does the mapping from flat to grid
+    int grid_x = 0;
+    int grid_y = 0;
+
+    int pointer = 0;
+
+    while(index > 0){
+        grid_x += (index & 1) << pointer;
+        index >>= 1;
+        grid_y += (index & 1) << pointer;
+        index >>= 1;
+        pointer += 1;
+    }
+    return std::array<int,2>{grid_x, grid_y};
+}
+
+int interleave_bits(std::array<int,2> cell){
+    //maps from the grid back to the flat index
+    int index = 0;
+
+    int pointer = 0;
+    while(cell[0] > 0 or cell[1] > 0){
+        index += (cell[0] & 1) << pointer;
+        cell[0] >>= 1;
+        pointer += 1;
+        index += (cell[1] & 1) << pointer;
+        cell[1] >>=1;
+        pointer += 1;
+    }
+    return index;
+}
+
+std::vector<std::array<int,4>> decompose_z_order_curve(int rank, int world_size, int morton_depth_x, int morton_depth_y, int size_x, int size_y, int border = 1, int ghost_cells = 1){
+    //subdivides by flattening the 2d grid into a 1d array that tries to preserve locality.
+    //subdivisions are done in order on the array and remapped to the position on the grid.
+    //morton depth: basically, how many times we divide in 2 (determines smallest block size)
+    int padding = border + ghost_cells;
+
+    int effective_size_x = size_x - padding * 2;
+    int effective_size_y = size_y - padding * 2;
+
+    int sub_x = pow(2, morton_depth_x);
+    int sub_y = pow(2, morton_depth_y);
+
+    std::vector<std::array<int,4>> subdomains;
+    int num_blocks = pow(2, morton_depth_x + morton_depth_y);
+    int start = (num_blocks * rank) / world_size;
+    int stop = (num_blocks * (rank + 1)) / world_size;
+
+    for (int i = start; i < stop; i ++){
+        std::array<int,2> cell = uninterleave_bits(i);
+        int left = (cell[0] * effective_size_x) / sub_x;  // + padding - padding
+        int right = ((cell[0] + 1) * effective_size_x) / sub_x + 2 * padding -1;  //so the range is inclusive
+        int bottom = (cell[1] * effective_size_y) / sub_y;
+        int top = ((cell[1] + 1) * effective_size_y) / sub_y + 2 * padding -1;
+        subdomains.push_back(std::array<int,4>{left,right,bottom,top});
+    }
+    return subdomains;
+}
+
+std::array<int,2> get_rank_idx_z_order_curve(ParticleState particlestatex, ParticleState particlestatey, int current_rank, int world_size, int current_subdomain, int sub_x, int sub_y){
+    //get the rank and the subdomain index of a particle moving between subdomains for a z-order decomposition
+    //returns rank, subdomain index
+    //first, get our cell position and update it accordingly to the particlestate
+    //then, reflatten it to a flat index to find to which rank and which subdomain it must go.
+
+    int num_blocks = sub_x * sub_y;
+
+    int global_index = current_subdomain + current_rank * num_blocks / world_size; //global flattened index
+
+    std::array<int,2> cell = uninterleave_bits(global_index);
+
+    if (particlestatex == ParticleState::outside_left){
+        cell[0] -= 1;
+    }else if (particlestatex == ParticleState::outside_right){
+        cell[0] += 1;
+    }
+    if (particlestatey == ParticleState::outside_down){
+        cell[1] -= 1;
+    }else if (particlestatey == ParticleState::outside_up){
+        cell[1] += 1;
+    }
+
+    int next_index = interleave_bits(cell);
+    int rank = ((next_index + 1) * world_size - 1) / num_blocks;
+    int subdomain = next_index - ((num_blocks * rank) / world_size);
+
+    return {rank,subdomain};
+}
+
+
+std::vector<std::array<int,4>> decompose(std::string decomposition, int rank, int world_size, int size_x, int size_y, std::array<int,2>& subdivisions, int border = 1, int ghost_cells = 1){
+    //general decompose. choses the decomposition.
+    //modifies subdivisions, as it is needed in other functions later
+    if(decomposition == "cartesian"){
+        subdivisions = best_cartesian_blcok_subdivision(world_size);
+        return decompose_cartesian_block(rank, subdivisions[0], subdivisions[1], size_x, size_y, border, ghost_cells);
+
+    }else if (decomposition == "zorder"){
+        int morton_depth_x = 5;
+        int morton_depth_y = 4;
+        subdivisions = {(1 << morton_depth_x),(1 << morton_depth_y)};
+        return decompose_z_order_curve(rank, world_size, morton_depth_x, morton_depth_y, size_x, size_y, border, ghost_cells);
+        
+    }else{
+        throw std::invalid_argument("decompose must take cartesian or zorder as decomposition");
+    }
+}
+
+
+std::array<int,2> get_rank_idx(std::string decomposition, ParticleState particlestatex, ParticleState particlestatey, int current_rank, int world_size, int current_subdomain, int sub_x, int sub_y){
+    //general get rank and index. choses for the particular decomposition.
+    if(decomposition == "cartesian"){;
+        return get_rank_idx_cartesian_block(particlestatex, particlestatey, current_rank, sub_x);
+    }else if (decomposition == "zorder"){
+        return get_rank_idx_z_order_curve(particlestatex, particlestatey, current_rank, world_size, current_subdomain, sub_x, sub_y);
+    }else{
+        throw std::invalid_argument("decompose must take cartesian or zorder as decomposition");
+    }
+}

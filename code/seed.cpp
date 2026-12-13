@@ -24,8 +24,8 @@ std::vector<std::vector<StreamSeed>> per_process_seeding(const std::vector<std::
         double pos_x = (sub_domains[sub_domain][0] + padding + std::rand() % (sub_domains[sub_domain][1] - sub_domains[sub_domain][0] - 2 * padding)) * dist + 0.5 * dist;
         double pos_y = (sub_domains[sub_domain][2] + padding + std::rand() % (sub_domains[sub_domain][3] - sub_domains[sub_domain][2] - 2 * padding)) * dist + 0.5 * dist;
 
-        streamline_seeds[0].push_back(StreamSeed{-1, id_base + i, 0, 0, {pos_x, pos_y}});
-        streamline_seeds[0].push_back(StreamSeed{-1, id_base + i, -1, 0, {pos_x, pos_y}});    //2nd streamline starting from the same point, but going backwards.
+        streamline_seeds[sub_domain].push_back(StreamSeed{-1, id_base + i, 0, 0, {pos_x, pos_y}});
+        streamline_seeds[sub_domain].push_back(StreamSeed{-1, id_base + i, -1, 0, {pos_x, pos_y}});    //2nd streamline starting from the same point, but going backwards.
     };
 
     return streamline_seeds;

@@ -7,14 +7,14 @@ import numpy as np
 #speedup and efficiency------------------------------------------------------------------------------------------------
 #data processing-------------------
 
-data_folder = "performance_data/"
+data_folder = "performance_data_2/"
 
 df_times = pd.read_csv(data_folder + "time.csv")
 #processes, streamlines, re, decomposition, run, total, load, integration, collection, reconstruction, saving
 
 df_times = df_times.groupby(["processes","streamlines","re","decomposition"], as_index=False).mean()   #mean of the times over multiple runs
 
-df_times_strong = df_times[df_times["streamlines"] == 250]  #hardcoded, sorry
+df_times_strong = df_times
 
 #computing Amdhals theoretical maximum
 #is computed separately for each re, as integration times can vary wildly between res.
@@ -26,6 +26,7 @@ processes = pd.Series(range(1, 56))
 colors = {
     "Amdhal" : "#F04040",
     "cartesian" : "#4040F0",
+    "zorder" : "#40F040",
 }
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 8))
@@ -37,7 +38,7 @@ for re in ("Re5000",):
     ax1.plot(processes,amdahl_speedup, label = "Amdhal", color = colors["Amdhal"])
     ax2.plot(processes,amdahl_speedup / processes, label = "Amdhal", color = colors["Amdhal"])
 
-    for decomp in ("cartesian",):
+    for decomp in ("cartesian","zorder"):
         df = df_times_strong[(df_times_strong["re"] == re) & (df_times_strong["decomposition"] == decomp)]
         ref_time = df[df["processes"] == 1]["total"].item()
         df = df.assign(speedup=ref_time / df["total"])
@@ -73,22 +74,34 @@ df_loads = pd.read_csv(data_folder + "loads.csv")
 df_loads["loads"] = df_loads["loads"].apply(ast.literal_eval) #interpret the loads string as a list of values
 
 #selcting
-num_ranks = 8
-sel_df = df_loads[(df_loads["processes"] == num_ranks) & (df_loads["streamlines"] == 250) & (df_loads["re"] == "Re5000") & (df_loads["decomposition"] == "cartesian") & (df_loads["run"] == 0)]
+num_ranks = 7
+sel_df = df_loads[(df_loads["processes"] == num_ranks) & (df_loads["re"] == "Re5000") & (df_loads["run"] == 0)]
 
 #computing load imbalance factor over time
+means = {}
+maxs = {}
+imbalance_factors = {}
+for decomp in ("cartesian","zorder"):
+    sel = sel_df[sel_df["decomposition"] == decomp]
+    means[decomp] = np.stack(sel["loads"]).mean(axis=0)  #np.stack + mean for element wise mean https://codegive.com/blog/numpy_element_wise_mean.php
+    maxs[decomp] = np.stack(sel["loads"]).max(axis=0)
+    imbalance_factors[decomp] = maxs[decomp] / means[decomp]
 
-means = np.stack(sel_df["loads"]).mean(axis=0)  #np.stack + mean for element wise mean https://codegive.com/blog/numpy_element_wise_mean.php
-maxs = np.stack(sel_df["loads"]).max(axis=0)
-imbalance_factors = maxs / means
 
 #plotting-----------------------
 fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(16, 8))
 
-ax3.plot(imbalance_factors)
+ax3.plot(imbalance_factors["cartesian"])
+ax4.plot(imbalance_factors["zorder"])
 
+sel = sel_df[sel_df["decomposition"] == "cartesian"]
 for rank in range(num_ranks):
-    ax1.plot(sel_df[sel_df["rank"] == rank]["loads"].item(), label = rank)
+    ax1.plot(sel[sel["rank"] == rank]["loads"].item(), label = rank)
+
+sel = sel_df[sel_df["decomposition"] == "zorder"]
+for rank in range(num_ranks):
+    ax2.plot(sel[sel["rank"] == rank]["loads"].item(), label = rank)
+
 
 fig.suptitle("loads over time accross decompositions (Streamlines = 250, Re = 5000)")
 
@@ -101,6 +114,15 @@ ax3.set_title("Cartesian blocks imbalance factor (max/avg)")
 ax3.set_xlabel("time (relative)")
 ax3.set_ylabel("load imbalance (N/A)")
 ax3.grid()
+ax2.set_title("z-order curve load per process")
+ax2.set_xlabel("time (relative)")
+ax2.set_ylabel("load (num streamlines)")
+ax2.legend()
+ax2.grid()
+ax4.set_title("z-order curve imbalance factor (max/avg)")
+ax4.set_xlabel("time (relative)")
+ax4.set_ylabel("load imbalance (N/A)")
+ax4.grid()
 
 
 fig.tight_layout()
@@ -112,15 +134,13 @@ df_transfers = pd.read_csv(data_folder + "transfers.csv")
 #processes,streamlines,re,decomposition,run,transfers
 
 df_transfers = df_transfers.groupby(["processes","streamlines","re","decomposition"], as_index=False).mean()   #mean of the times over multiple runs
-df_transfers = df_transfers[df_transfers["streamlines"] == 250]  #hardcoded, sorry
-
 
 #plotting----
 
 fig, ax = plt.subplots(figsize=(16, 8))
 
 for re in ("Re5000",):
-    for decomp in ("cartesian",):
+    for decomp in ("cartesian","zorder"):
         df = df_transfers[(df_transfers["re"] == re) & (df_transfers["decomposition"] == decomp)]
         ax.plot(df["processes"],df["transfers"],label = decomp, color = colors[decomp])
 

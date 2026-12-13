@@ -62,7 +62,7 @@ void save_loads(bool overwrite, int world_size, int streamlines, std::string re,
     if (overwrite){ contents += "processes,streamlines,re,decomposition,run,rank,loads \n"; }
 
     for (int i = 0; i < world_size; i++){
-        contents += std::to_string(world_size) + ","  + std::to_string(streamlines) + "," + re + "," + decomposition + "," + std::to_string(run) + "," + std::to_string(i) + ", \"[";
+        contents += std::to_string(world_size) + ","  + std::to_string(streamlines) + "," + re + "," + decomposition + "," + std::to_string(run) + "," + std::to_string(i) + ",\"[";
         for (int j = 0; j < load_count; j++){
             int idx = i * load_count + j;
             contents += std::to_string(loads[idx]) + ",";

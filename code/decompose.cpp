@@ -151,57 +151,82 @@ std::array<int,2> get_rank_idx_z_order_curve(ParticleState particlestatex, Parti
 }
 
 
-std::vector<std::array<int,4>> decompose_block_cyclic(int rank, int world_size, int sub_x, int sub_y, int effective_size_x, int effective_size_y, int padding){
+std::vector<std::array<int,4>> decompose_block_cyclic(int rank, int world_size, int sub_x, int sub_y, int block_sub_x, int block_sub_y, int effective_size_x, int effective_size_y, int padding){
     //little blocks dealt out with round-robin on each axis.
     //absolutely destroys locality (much more transfers)
     //however, the laods should be probalistically greatly balanced.
-
-    int start = rank;
-    int stop = sub_x * sub_y;
-    int step = world_size;
-
+    //block_sub_x and block_sub_y are the subdivisions inside of a block.
     std::vector<std::array<int,4>> subdomains;
+    int start_x = rank % block_sub_x;
+    int start_y = rank / block_sub_x;
 
-    for (int i = start; i < stop; i += step){ 
-        int subcell_x = i % sub_x;
-        int subcell_y = i / sub_x;
+    for (int subcell_y = start_y; subcell_y < sub_y; subcell_y += block_sub_y){
+        for (int subcell_x = start_x; subcell_x < sub_x; subcell_x += block_sub_x){
+  
+            int left = (subcell_x * effective_size_x) / sub_x;  // + padding - padding
+            int right = ((subcell_x + 1) * effective_size_x) / sub_x + 2 * padding -1;  //so the range is inclusive
+            int bottom = (subcell_y * effective_size_y) / sub_y;
+            int top = ((subcell_y + 1) * effective_size_y) / sub_y + 2 * padding -1;
 
-        int left = (subcell_x * effective_size_x) / sub_x;  // + padding - padding
-        int right = ((subcell_x + 1) * effective_size_x) / sub_x + 2 * padding -1;  //so the range is inclusive
-        int bottom = (subcell_y * effective_size_y) / sub_y;
-        int top = ((subcell_y + 1) * effective_size_y) / sub_y + 2 * padding -1;
-
-        subdomains.push_back(std::array<int,4>{left,right,bottom,top});
+            subdomains.push_back(std::array<int,4>{left,right,bottom,top});
+        }
     }
-
     return subdomains;
 }
 
-std::array<int,2> get_rank_idx_block_cyclic(ParticleState particlestatex, ParticleState particlestatey, int current_rank, int world_size, int current_subdomain, int sub_x, int sub_y){
+std::array<int,2> get_rank_idx_block_cyclic(ParticleState particlestatex, ParticleState particlestatey, int current_rank, int world_size, int current_subdomain, int sub_x, int sub_y, int block_sub_x, int block_sub_y){
     //get the rank and the subdomain index of a particle moving between subdomains for a block-cyclic decomposition.
-    //as simple as finding the current cell, applying the movement
-    //re-indexing the cell and finding the corresponding rank and subdomain.
+    //index into block cells and subcells for easier calculations (with wraparound and to not care about x_size)
+    //recalculate x_size for the block cell and subcell we've fallen into, and get rank and subdomain. easy (no)
 
-    int index = current_subdomain * world_size + current_rank;
+    int sub_cell_x = current_rank % block_sub_x;    //sub cell is the cell inside of a block, determines the rank.
+    int sub_cell_y = current_rank / block_sub_x;
+    int x_size = sub_x / block_sub_x;   //how many times does our rank repeat on x before advancing on y.
+    if(sub_x % block_sub_x > sub_cell_x){x_size += 1;}   //adjustement for the first ranks when they are repeated one more time
+    int block_cell_x = current_subdomain % x_size;  //block cell is the cell where the block is in, determines the subdomain.
+    int block_cell_y = current_subdomain / x_size;
 
-    int cell_x = index % sub_x;
-    int cell_y = index / sub_x;
 
     if (particlestatex == ParticleState::outside_left){
-        cell_x -= 1;
+        if (sub_cell_x == 0){
+            block_cell_x -= 1; //if we're on the left of the block and go left,we change block
+            sub_cell_x = block_sub_x -1;  // -1 but wrap around
+        }
+        else {
+            sub_cell_x -= 1;
+        }
     }else if (particlestatex == ParticleState::outside_right){
-        cell_x += 1;
+        if (sub_cell_x == block_sub_x -1){
+            block_cell_x += 1;
+            sub_cell_x = 0;     //wrap around
+        }
+        else {
+            sub_cell_x += 1;
+        }
     }
     if (particlestatey == ParticleState::outside_down){
-        cell_y -= 1;
+        if (sub_cell_y == 0){
+            block_cell_y -= 1;
+            sub_cell_y = block_sub_y -1;    
+        }
+        else {
+           sub_cell_y -= 1;
+        }
     }else if (particlestatey == ParticleState::outside_up){
-        cell_y += 1;
+        if (sub_cell_y == block_sub_y -1){
+            block_cell_y += 1;
+            sub_cell_y = 0;     //wrap around
+        }
+        else {
+            sub_cell_y += 1;
+        }
     }
 
-    int new_index = cell_y * sub_x + cell_x;
+    int rank = sub_cell_x + sub_cell_y * block_sub_x;
 
-    int subdomain = new_index / world_size;
-    int rank = new_index % world_size;
+    x_size = sub_x / block_sub_x;   //re-calculate x size as it can change depending on rank (I know this is weird but didnt find better)
+    if(sub_x % block_sub_x > sub_cell_x){x_size += 1;} 
+    int subdomain = block_cell_y * x_size + block_cell_x;
 
     return {rank,subdomain};
 }
@@ -226,9 +251,14 @@ std::vector<std::array<int,4>> decompose(std::string decomposition, int rank, in
         int morton_depth_y = 4;
         subdivisions = {(1 << morton_depth_x),(1 << morton_depth_y)};
         return decompose_z_order_curve(rank, world_size, morton_depth_x, morton_depth_y, effective_size_x, effective_size_y, padding);
+    }else if (decomposition == "cyclic"){
+        int sub_x = 64;
+        int sub_y = 32; //defines block size, again.
+        subdivisions =  best_cartesian_blcok_subdivision(world_size); // these are the subdivisions that subdivide the ranks, not to confuse (there are two different subdivisions for block-cyclic)
+        return decompose_block_cyclic(rank, world_size, sub_x, sub_y, subdivisions[0], subdivisions[1], effective_size_x, effective_size_y, padding);
         
     }else{
-        throw std::invalid_argument("decompose must take cartesian or zorder as decomposition");
+        throw std::invalid_argument("decompose must take cartesian, zorder, or cyclic as decomposition");
     }
 }
 
@@ -239,7 +269,11 @@ std::array<int,2> get_rank_idx(std::string decomposition, ParticleState particle
         return get_rank_idx_cartesian_block(particlestatex, particlestatey, current_rank, sub_x);
     }else if (decomposition == "zorder"){
         return get_rank_idx_z_order_curve(particlestatex, particlestatey, current_rank, world_size, current_subdomain, sub_x, sub_y);
+    }else if (decomposition == "cyclic"){
+        int big_sub_x = 64;
+        int big_sub_y = 32; //defines block size, again.
+        return get_rank_idx_block_cyclic(particlestatex, particlestatey, current_rank, world_size, current_subdomain, big_sub_x, big_sub_y, sub_x, sub_y);   // I tried to make this not confusing..
     }else{
-        throw std::invalid_argument("decompose must take cartesian or zorder as decomposition");
+        throw std::invalid_argument("decompose must take cartesian, zorder, or cyclic as decomposition");
     }
 }

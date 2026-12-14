@@ -18,7 +18,8 @@ df_times_strong = df_times
 
 #computing Amdhals theoretical maximum
 #is computed separately for each re, as integration times can vary wildly between res.
-ref_df =  df_times_strong[df_times_strong["processes"] == 1].groupby("re").mean(numeric_only=True)
+#is computed on cartesain blocks for processes = 1 because it is equivalent to no decomposition at all
+ref_df =  df_times_strong[(df_times_strong["processes"] == 1) & (df_times_strong["decomposition"] == "cartesian")].groupby("re").mean(numeric_only=True)
 parallel_fraction = ((ref_df["load"] + ref_df["integration"]) / ref_df["total"])
 processes = pd.Series(range(1, 56))
 

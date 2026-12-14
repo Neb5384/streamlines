@@ -246,11 +246,20 @@ std::vector<std::array<int,4>> decompose(std::string decomposition, int rank, in
         subdivisions = best_cartesian_blcok_subdivision(world_size);
         return decompose_cartesian_block(rank, subdivisions[0], subdivisions[1], effective_size_x, effective_size_y, padding);
 
+    }else if (decomposition == "xstrips"){
+        subdivisions =  std::array<int,2>{1, world_size}; // because strip decomposition is just the 1D case of cartesian blocks.
+        return decompose_cartesian_block(rank, subdivisions[0], subdivisions[1], effective_size_x, effective_size_y, padding);
+
+    }else if (decomposition == "ystrips"){
+        subdivisions =  std::array<int,2>{world_size,1};
+        return decompose_cartesian_block(rank, subdivisions[0], subdivisions[1], effective_size_x, effective_size_y, padding);
+
     }else if (decomposition == "zorder"){
         int morton_depth_x = 5; //block size is defined here because I don't know where else to put it
         int morton_depth_y = 4;
         subdivisions = {(1 << morton_depth_x),(1 << morton_depth_y)};
         return decompose_z_order_curve(rank, world_size, morton_depth_x, morton_depth_y, effective_size_x, effective_size_y, padding);
+
     }else if (decomposition == "cyclic"){
         int sub_x = 64;
         int sub_y = 32; //defines block size, again.
@@ -258,14 +267,14 @@ std::vector<std::array<int,4>> decompose(std::string decomposition, int rank, in
         return decompose_block_cyclic(rank, world_size, sub_x, sub_y, subdivisions[0], subdivisions[1], effective_size_x, effective_size_y, padding);
         
     }else{
-        throw std::invalid_argument("decompose must take cartesian, zorder, or cyclic as decomposition");
+        throw std::invalid_argument("decompose must take cartesian, zorder, cyclic, xstrips or ystrips as decomposition");
     }
 }
 
 
 std::array<int,2> get_rank_idx(std::string decomposition, ParticleState particlestatex, ParticleState particlestatey, int current_rank, int world_size, int current_subdomain, int sub_x, int sub_y){
     //general get rank and index. choses for the particular decomposition.
-    if(decomposition == "cartesian"){;
+    if(decomposition == "cartesian" or decomposition == "xstrips" or decomposition == "ystrips"){;
         return get_rank_idx_cartesian_block(particlestatex, particlestatey, current_rank, sub_x);
     }else if (decomposition == "zorder"){
         return get_rank_idx_z_order_curve(particlestatex, particlestatey, current_rank, world_size, current_subdomain, sub_x, sub_y);
@@ -274,6 +283,6 @@ std::array<int,2> get_rank_idx(std::string decomposition, ParticleState particle
         int big_sub_y = 32; //defines block size, again.
         return get_rank_idx_block_cyclic(particlestatex, particlestatey, current_rank, world_size, current_subdomain, big_sub_x, big_sub_y, sub_x, sub_y);   // I tried to make this not confusing..
     }else{
-        throw std::invalid_argument("decompose must take cartesian, zorder, or cyclic as decomposition");
+        throw std::invalid_argument("decompose must take cartesian, zorder, cyclic, xstrips or ystrips as decomposition");
     }
 }

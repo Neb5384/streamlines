@@ -13,11 +13,12 @@ STREAMLINES_PER_TASK=50
 cd build
 for tasks in  {1..56}; do
     for re in Re5000; do
-        for run in  {0..9}; do
-            for decomp in cartesian zorder cyclic do
+        for run in  {0..19}; do
+            for decomp in cartesian zorder cyclic; do
                 srun -n $tasks ./streamlines $re $decomp 1000 $run 0 0
                 #srun -n $tasks ./streamlines $re cartesian $((STREAMLINES_PER_TASK * tasks)) $run 0 0 --for weak scaling
             done
         done
     done
 done
+

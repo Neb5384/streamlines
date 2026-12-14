@@ -5,10 +5,10 @@
 #include "structs.h"
 
 
-std::vector<std::vector<StreamSeed>> per_process_seeding(const std::vector<std::array<int,4>> sub_domains, int rank, int world_size, int total_seeds, int padding = 2, float dist = 1.0){
+std::vector<std::vector<StreamSeed>> per_process_seeding(const std::vector<std::array<int,4>> sub_domains, int run, int rank, int world_size, int total_seeds, int padding = 2, float dist = 1.0){
     //distribute total seeds equally across processes, geometrically randomly inside a process, aligned to a cell.
 
-    std::srand(rank); //use rank as seed
+    std::srand(run + rank); //use rank as seed
 
     int num_seeds = total_seeds / world_size;
     int rest = total_seeds % world_size;

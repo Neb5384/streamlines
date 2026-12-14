@@ -95,7 +95,7 @@ int main(int argc, char *argv []) {
     std::vector<std::array<int,4>> sub_domains = decompose(decomposition, world_rank, world_size, x_cells, y_cells, subdivisions, border, ghost_cells); 
 
     //seeding----------------------------------
-    std::vector<std::vector<StreamSeed>> streamseeds = per_process_seeding(sub_domains, world_rank, world_size, num_streamlines, border + ghost_cells, cell_spacing); //sub_domain > multiple streamseeds
+    std::vector<std::vector<StreamSeed>> streamseeds = per_process_seeding(sub_domains, run, world_rank, world_size, num_streamlines, border + ghost_cells, cell_spacing); //sub_domain > multiple streamseeds
 
     //data loading-----------------------------
     metric_time_section = MPI_Wtime();

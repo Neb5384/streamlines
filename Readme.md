@@ -13,7 +13,8 @@ block assignment strategies are compared on real simulation data with strong sca
 - [figs / results](#figs--results)
 - [sources](#sources)
 - [explicative charts](#explicative-charts)
-- [to improve next](#to-imporve-next)
+- [to improve next](#to-improve-next)
+- [self assessment](#self-assessment)
 
 
 ## code overview 
@@ -228,7 +229,7 @@ this chart shows how the program on a rank determines if all work has been done 
 ![stop condition](figs/charts/stop_condition.png)
 
 
-## to imporve next
+## to improve next
 
 ### reconstruction 
 
@@ -236,3 +237,6 @@ I realised to late a lot of time is lost on the reconstruction.
 The algorithm itself is O(n), but it still takes some time given the size of the data, and the needed copies, especially since it is done on a single rank.
 This starts to get really felt on a lot of processors, when the time gained on the integration step is lost because of the reconstruction step.
 A more intelligent approach would be to also do the reconstruction in parallel. (would need to add a redistribution step and adapt the collection).
+
+## self assessment
+A short self assessment on how the project went can be found [here](self_assessment.pdf)

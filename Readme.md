@@ -207,7 +207,7 @@ the ranks are then distributed contiguously on the 1D space.
 ![z order curve](figs/charts/z_order_curve.png)
 
 #### block-cyclic
-it consists in cycling the ranks over blocks of a chosen size, it can be seen like tiled cartesian blocks.
+it consists in cycling the ranks over blocks of a chosen size, it can be seen like tiling blocks containing each rank.
 this has very bad locality, but here the aim is to reduce load imbalance by distributing the ranks quasi-equally over the space.
 
 ![block-cyclic](figs/charts/block_cyclic.png)

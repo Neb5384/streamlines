@@ -180,3 +180,20 @@ For interpolation and integration, I have used course materials from college. Th
 
 I have to admit that I did a bad job keeping track of my sources, as all sources listed here were added in the sake of my own utility and not as booktracking, therefore there may be some holes.
 
+## explicative charts
+
+some explicative charts to understand the code architecture easier.
+
+### streamline communication (send)
+this chart shows how a rank sends streamlines to another rank in a non blocking way.
+![send streamseeds](figs/send_streamseeds.png)
+
+### streamline communication (receive)
+this chart shows how a rank gets streamlines that were sent to it or not in a non blocking and variable-sized way.
+![receive streamseeds](figs/receive_streamseeds.png)
+
+### stop condition
+this chart shows how the program on a rank determines if all work has been done globally in a non blocking way.
+![stop condition](figs/stop_condition.png)
+
+

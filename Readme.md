@@ -7,6 +7,15 @@ block assignment strategies are compared on real simulation data with strong sca
 
 [full description](project_info/09-desmons-parallel-streamline-computation-mpi.pdf)
 
+## readme contents
+- [code overview](#code-overview)
+- [how to build and run](#how-to-build-and-run)
+- [figs / results](#figs--results)
+- [sources](#sources)
+- [explicative charts](#explicative-charts)
+- [to improve next](#to-imporve-next)
+
+
 ## code overview 
 
 #### [structs.h](code/structs.h)
@@ -182,18 +191,48 @@ I have to admit that I did a bad job keeping track of my sources, as all sources
 
 ## explicative charts
 
-some explicative charts to understand the code architecture easier.
+some explicative charts to understand some concepts and code architecture easier.
 
-### streamline communication (send)
+### decompositions
+
+#### cartesian blocks
+the simplest decomposition, which consists in subdividing each axis and creating big blocks.
+![cartesian blocs](figs/charts/cartesian_blocks.png)
+
+#### z-order curve
+it consists in mapping a 2D space onto a 1D space, by following this "Z" curve pattern.
+the order we get is equal to interleaving the bits of the position of each axis, which makes it computationally easy to create.
+the ranks are then distributed contiguously on the 1D space.
+
+![z order curve](figs/charts/z_order_curve.png)
+
+#### block-cyclic
+it consists in cycling the ranks over the blocks, it can be seen like tiled cartesian blocks.
+this has very bad locality, but here the aim is to reduce load imbalance by distributing the ranks quasi-equally over the space.
+
+![block-cyclic](figs/charts/block_cyclic.png)
+
+
+### MPI charts
+
+#### streamline communication (send)
 this chart shows how a rank sends streamlines to another rank in a non blocking way.
-![send streamseeds](figs/send_streamseeds.png)
+![send streamseeds](figs/charts/send_streamseeds.png)
 
-### streamline communication (receive)
+#### streamline communication (receive)
 this chart shows how a rank gets streamlines that were sent to it or not in a non blocking and variable-sized way.
-![receive streamseeds](figs/receive_streamseeds.png)
+![receive streamseeds](figs/charts/receive_streamseeds.png)
 
-### stop condition
+#### stop condition
 this chart shows how the program on a rank determines if all work has been done globally in a non blocking way.
-![stop condition](figs/stop_condition.png)
+![stop condition](figs/charts/stop_condition.png)
 
 
+## to imporve next
+
+### reconstruction 
+
+I realised to late a lot of time is lost on the reconstruction.
+The algorithm itself is O(n), but it still takes some time given the size of the data, and the needed copies, especially since it is done on a single rank.
+This starts to get really felt on a lot of processors, when the time gained on the integration step is lost because of the reconstruction step.
+A more intelligent approach would be to also do the reconstruction in parallel. (would need to add a redistribution step and adapt the collection).

@@ -132,7 +132,7 @@ download the VisIt app
 in the VisIt app, open the streamlines.curv file.
 open the command and run the code in [visit.py](code/visit.py)
 
-### calculate metrics :
+### ccreate performance graphs :
 
 pandas, matplotlib, ast and numpy need to be installed in the environment.
 
@@ -162,8 +162,11 @@ python code/performance.py
 #### load balancing
 ![load balancing](figs/load_balancing.png)
 
-### number of transfers
+#### number of transfers
 ![number of transfers](figs/transfers.png)
+
+#### time contribution bars
+![time contribution bars](figs/timebars.png)
 
 ## sources
 

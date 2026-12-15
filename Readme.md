@@ -176,7 +176,7 @@ Some videos that I have watched and found useful can be found in [sources/videos
 
 A lot of the documentation that I have used for coding can be found in [sources/other_useful.md](sources/other_useful.md). Some of this documentation is not official, but may be explained in a better way or have a better layout.
 
-For interpolation and integration, I have used course materials from college. These are not public.
+For interpolation and integration, I have partly used course materials from college. These are not public.
 
 I have to admit that I did a bad job keeping track of my sources, as all sources listed here were added in the sake of my own utility and not as booktracking, therefore there may be some holes.
 
